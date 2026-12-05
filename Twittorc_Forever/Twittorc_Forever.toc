@@ -1,0 +1,61 @@
+## Interface: 11508, 11509, 11601, 16001
+## Title: Twittorc (Forever)
+## Title-frFR: Twittorc (Forever)
+## Notes: The social network of Azeroth: shouts, photos of your adventure, stories, gratz, comments, profiles, friends and guild.
+## Notes-frFR: Le réseau social d'Azeroth : shouts, photos de ton aventure, stories, gratz, commentaires, profils, amis et guilde.
+## Notes-deDE: Das soziale Netzwerk von Azeroth: Shouts, Fotos deines Abenteuers, Stories, Gratz, Kommentare, Profile, Freunde und Gilde.
+## Notes-esES: La red social de Azeroth: shouts, fotos de tu aventura, historias, gratz, comentarios, perfiles, amigos y hermandad.
+## Notes-itIT: Il social network di Azeroth: shout, foto della tua avventura, storie, gratz, commenti, profili, amici e gilda.
+## Notes-ptBR: A rede social de Azeroth: shouts, fotos da sua aventura, stories, gratz, comentários, perfis, amigos e guilda.
+## Notes-ruRU: Социальная сеть Азерота: шауты, фото твоих приключений, истории, гратсы, комментарии, профили, друзья и гильдия.
+## Notes-koKR: 아제로스의 소셜 네트워크: 샤우트, 모험 사진, 스토리, 축하, 댓글, 프로필, 친구와 길드.
+## Notes-zhCN: 艾泽拉斯的社交网络：喊话、冒险照片、快拍、祝贺、评论、个人资料、好友和公会。
+## Notes-zhTW: 艾澤拉斯的社群網路：喊話、冒險照片、限時動態、恭喜、留言、個人檔案、好友與公會。
+## Author: Daeler
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\Twittorc_Forever\adds\icon
+## X-Category: Social
+## Category: Daeler Addons
+## SavedVariables: TwittorcForeverGlobal
+## SavedVariablesPerCharacter: TwittorcForeverDB
+
+Locales\Locales.lua
+Locales\frFR.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\itIT.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+
+Core\Core.lua
+Core\Skin.lua
+Core\Net.lua
+Core\Store.lua
+Core\Sync.lua
+Core\Identity.lua
+
+UI\Scene.lua
+UI\PostCard.lua
+UI\Composer.lua
+UI\PhotoStudio.lua
+UI\AvatarPicker.lua
+UI\MainWindow.lua
+
+Modules\Feed.lua
+Modules\Stories.lua
+Modules\Profile.lua
+Modules\Friends.lua
+Modules\Guild.lua
+Modules\Explore.lua
+Modules\Notifications.lua
+Modules\Saved.lua
+Modules\Settings.lua
+Modules\Links.lua
+Modules\AutoPosts.lua
+Modules\Version.lua
+Modules\Options.lua
+Modules\Minimap.lua
+Modules\Commands.lua
