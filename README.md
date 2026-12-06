@@ -34,7 +34,7 @@ Twittorc Forever brings a social network into World of Warcraft: Forever. Write 
 - **Friends and guild:** in-game and Battle.net friends with a badge for those who use Twittorc, and a guild page with its own feed.
 - **Explore:** trending #tags, top posts and photos, search for players, #tags and words, and who to follow.
 - **Notifications:** Gratz, comments, Echoes, quotes, mentions, new followers and poll votes, with an unread counter.
-- **Automatic posts:** achievements, level up, epic loot and first boss kills (ask, post right away or off).
+- **Automatic posts:** achievements, level up and epic loot (ask, post right away or off).
 - **Chat links:** share any post in the chat; players who have the addon get a link that opens it.
 - **Privacy:** private profile, block, mute and a rude word filter. Only the author can change or delete their own posts and profile.
 - **10 languages:** English, French, German, Spanish, Italian, Portuguese, Russian, Korean, Simplified and Traditional Chinese.
@@ -87,7 +87,7 @@ Twittorc Forever apporte un réseau social dans World of Warcraft: Forever. Écr
 - **Amis et guilde :** amis du jeu et Battle.net avec un badge pour ceux qui utilisent Twittorc, et une page de guilde avec son propre fil.
 - **Explorer :** #tags tendance, meilleurs posts et photos, recherche de joueurs, #tags et mots, et suggestions de joueurs à suivre.
 - **Notifications :** Gratz, commentaires, Echoes, citations, mentions, nouveaux abonnés et votes, avec un compteur de non lus.
-- **Posts automatiques :** hauts faits, montée de niveau, butin épique et premiers boss tués (demander, publier directement ou rien).
+- **Posts automatiques :** hauts faits, montée de niveau et butin épique (demander, publier directement ou rien).
 - **Liens dans le chat :** partagez n'importe quel post dans le chat ; les joueurs qui ont l'addon reçoivent un lien qui l'ouvre.
 - **Confidentialité :** profil privé, blocage, sourdine et filtre des gros mots. Seul l'auteur peut modifier ou supprimer ses posts et son profil.
 - **10 langues :** anglais, français, allemand, espagnol, italien, portugais, russe, coréen, chinois simplifié et traditionnel.

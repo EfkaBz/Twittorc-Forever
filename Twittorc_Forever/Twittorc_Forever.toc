@@ -12,7 +12,7 @@
 ## Notes-zhCN: 艾泽拉斯的社交网络：喊话、冒险照片、快拍、祝贺、评论、个人资料、好友和公会。
 ## Notes-zhTW: 艾澤拉斯的社群網路：喊話、冒險照片、限時動態、恭喜、留言、個人檔案、好友與公會。
 ## Author: Daeler
-## Version: 0.1.0
+## Version: 0.1.1
 ## IconTexture: Interface\AddOns\Twittorc_Forever\adds\icon
 ## X-Category: Social
 ## Category: Daeler Addons

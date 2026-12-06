@@ -34,7 +34,7 @@ local G_DEFAULTS = {
   chatNotify = true,      -- one line in the chat for mentions, comments and follows
   sound = true,
   autoShare = "ask",      -- automatic posts: "ask" (toast), "auto", "off"
-  shareAch = true, shareLevel = true, shareLoot = true, shareBoss = true,
+  shareAch = true, shareLevel = true, shareLoot = true,
   wordFilter = false,
   feedTab = "foryou",
 }

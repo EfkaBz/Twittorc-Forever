@@ -91,7 +91,6 @@ UI.Register({
     check(L["Achievements"], nil, g("shareAch"), sg("shareAch"))
     check(L["Level up"], nil, g("shareLevel"), sg("shareLevel"))
     check(L["Epic loot"], nil, g("shareLoot"), sg("shareLoot"))
-    check(L["First boss kills"], nil, g("shareBoss"), sg("shareBoss"))
 
     head(L["Privacy"])
     check(L["Private profile (details for friends and guild only)"], nil,
