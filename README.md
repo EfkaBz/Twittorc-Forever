@@ -44,15 +44,14 @@ Posts travel between players who have the addon, through a hidden realm channel,
 
 ### Screenshots
 
-*Forever theme.*
-
 <p align="center">
   <img src="screenshots/feed.jpg" alt="Feed" width="900"><br><br>
+  <img src="screenshots/shout.jpg" alt="New shout" width="900"><br><br>
   <img src="screenshots/profile.jpg" alt="Profile" width="900"><br><br>
   <img src="screenshots/guild.jpg" alt="Guild" width="900"><br><br>
   <img src="screenshots/explore.jpg" alt="Explore" width="900"><br><br>
   <img src="screenshots/notifications.jpg" alt="Notifications" width="900"><br><br>
-  <img src="screenshots/settings.jpg" alt="Settings" width="900">
+  <img src="screenshots/settings.jpg" alt="Settings and themes" width="900">
 </p>
 
 ### Installation
