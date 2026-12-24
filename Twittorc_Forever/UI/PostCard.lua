@@ -200,8 +200,13 @@ function PostCard.Create(parent)
   hl:SetPoint("TOPLEFT", 3, -3); hl:SetPoint("BOTTOMRIGHT", -3, 3)
   hl:SetColorTexture(1, 0.82, 0, 0.035)
   hl:Hide()
-  c:SetScript("OnEnter", function() hl:Show() end)
-  c:SetScript("OnLeave", function() hl:Hide() end)
+  if S.phone then
+    c:SetScript("OnEnter", function() c.fill:To(ns.Phone.K.hover, 0.7) end)
+    c:SetScript("OnLeave", function() c.fill:To(ns.Phone.K.card, 0.94) end)
+  else
+    c:SetScript("OnEnter", function() hl:Show() end)
+    c:SetScript("OnLeave", function() hl:Hide() end)
+  end
 
   c.top = S.Text(c, "GameFontDisableSmall")      -- "Echoed by X" / "Replying to X"
   c.avatar = S.Avatar(c, AV)
@@ -269,17 +274,25 @@ function PostCard.Create(parent)
     c:RefreshActions()
   end)
   c.share = S.Action(c.actions, Posts.ICONS.share, L["Share in the chat"], function() Posts.ShareToChat(c.orig.id) end)
+  local GAP = S.phone and 6 or 18
   c.reply:SetPoint("LEFT", 0, 0)
-  c.echo:SetPoint("LEFT", c.reply, "RIGHT", 18, 0)
-  c.gratz:SetPoint("LEFT", c.echo, "RIGHT", 18, 0)
-  c.save:SetPoint("LEFT", c.gratz, "RIGHT", 18, 0)
-  c.share:SetPoint("LEFT", c.save, "RIGHT", 18, 0)
+  c.echo:SetPoint("LEFT", c.reply, "RIGHT", GAP, 0)
+  c.gratz:SetPoint("LEFT", c.echo, "RIGHT", GAP, 0)
+  c.save:SetPoint("LEFT", c.gratz, "RIGHT", GAP, 0)
+  c.share:SetPoint("LEFT", c.save, "RIGHT", GAP, 0)
   c.more = CreateFrame("Button", nil, c.actions)
   c.more:SetSize(26, 20)
   c.more:SetPoint("RIGHT", 0, 0)
   c.more.text = S.Text(c.more, "GameFontNormalLarge", "muted")
   c.more.text:SetPoint("CENTER", 0, 4)
   c.more.text:SetText("...")
+  if S.phone then
+    c.more.text:Hide()
+    c.more.icon = ns.Phone.Glyph(c.more, "dots", 18, S.C.muted)
+    c.more.icon:SetPoint("CENTER")
+    c.more:SetScript("OnEnter", function(self) self.icon:SetVertexColor(1, 1, 1) end)
+    c.more:SetScript("OnLeave", function(self) self.icon:SetVertexColor(unpack(S.C.muted)) end)
+  end
   c.more:SetScript("OnClick", function() PostCard.Menu(c.orig, c.post) end)
 
   c.avatar:SetScript("OnClick", function() ns.UI.OpenProfile(c.orig.by) end)
@@ -296,7 +309,7 @@ function PostCard.Create(parent)
     self.echo:Set(Store.EchoCount(o.id), Store.HasEchoed(o.id, me) ~= nil, S.C.echo)
     self.gratz:Set(Store.GratzCount(o.id), Store.HasGratz(o.id, me), S.C.like)
     self.save:Set(0, ns.global.bookmarks[o.id] ~= nil)
-    self.share:Set(0, true)
+    self.share:Set(0, not S.phone)
   end
 
   -- fills the card; returns its height for this width. opts: detail (thread view), compact (comment)
@@ -318,7 +331,7 @@ function PostCard.Create(parent)
       self.top:SetText("")
     end
     self.top:ClearAllPoints()
-    if self.top:GetText() ~= "" then
+    if (self.top:GetText() or "") ~= "" then -- (nil when empty)
       self.top:SetPoint("TOPLEFT", PAD + AV + 10, y)
       y = y - 16
     end
@@ -333,10 +346,16 @@ function PostCard.Create(parent)
     self.avatar:SetRing(ns.Stories and ns.Stories.RingState(orig.by))
     self.name:ClearAllPoints()
     self.name:SetPoint("TOPLEFT", self.avatar, "TOPRIGHT", 10, -1)
-    self.name:SetText(ns.ColoredName(orig.by, cl) .. (orig.vf and "" or " |cff888888*|r"))
+    self.name:SetText(ns.ColoredName(orig.by, cl) .. (orig.vf and "" or " " .. ns.MUTED .. "*|r"))
     self.meta:ClearAllPoints()
-    self.meta:SetPoint("LEFT", self.name, "RIGHT", 6, 0)
-    local meta = "· " .. ns.Ago(orig.t)
+    if S.phone then -- two lines: name, then time and place
+      self.meta:SetPoint("TOPLEFT", self.avatar, "TOPRIGHT", 10, -19)
+      self.meta:SetWidth(width - 2 * PAD - av - 10)
+      self.name:SetWidth(width - 2 * PAD - av - 10)
+    else
+      self.meta:SetPoint("LEFT", self.name, "RIGHT", 6, 0)
+    end
+    local meta = (S.phone and "" or "· ") .. ns.Ago(orig.t)
     if orig.z and orig.z ~= "" then meta = meta .. " · " .. orig.z end
     local au = audienceText(orig.au)
     if au then meta = meta .. " · " .. au end
@@ -345,6 +364,14 @@ function PostCard.Create(parent)
     local inner = width - (PAD + av + 10) - PAD
     local x0 = PAD + av + 10
     y = y - 18
+    if S.phone then
+      if self.opts.compact then
+        y = y - 17
+      else -- the post itself takes the whole width, under the author
+        x0, inner = PAD + 2, width - 2 * PAD - 4
+        y = y + 18 - av - 9
+      end
+    end
     -- text
     self.text:ClearAllPoints()
     if orig.x then
@@ -373,7 +400,7 @@ function PostCard.Create(parent)
     end
     -- photo
     if orig.ph then
-      local h = math.floor(inner * 0.56)
+      local h = math.floor(inner * (S.phone and 0.7 or 0.56))
       self.scene:ClearAllPoints()
       self.scene:SetPoint("TOPLEFT", x0, y)
       self.scene:SetSize(inner, h)
@@ -389,7 +416,7 @@ function PostCard.Create(parent)
       self.quote:ClearAllPoints()
       self.quote:SetPoint("TOPLEFT", x0, y)
       self.quote:SetWidth(inner)
-      self.quote.name:SetText(ns.ColoredName(quoted.by, quoted.c) .. " |cff888888· " .. ns.Ago(quoted.t) .. "|r")
+      self.quote.name:SetText(ns.ColoredName(quoted.by, quoted.c) .. " " .. ns.MUTED .. "· " .. ns.Ago(quoted.t) .. "|r")
       self.quote.text:SetWidth(inner - 16)
       self.quote.text:SetText(quoted.x or (quoted.ph and L["a photo"]) or "")
       local qh = 7 + 14 + 3 + math.min(60, self.quote.text:GetStringHeight()) + 8
@@ -420,7 +447,7 @@ function PostCard.Create(parent)
       self.actions:SetWidth(inner + 2)
       self.share:Show(); self.save:Show(); self.echo:Show(); self.reply:Show()
       self.gratz:ClearAllPoints()
-      self.gratz:SetPoint("LEFT", self.echo, "RIGHT", 18, 0)
+      self.gratz:SetPoint("LEFT", self.echo, "RIGHT", GAP, 0)
     end
     self:RefreshActions()
     y = y - 20 - PAD
@@ -445,18 +472,15 @@ function PostCard.Create(parent)
       if not r then
         r = S.Box(poll, 0.5, "Button")
         r:SetHeight(24)
-        r.fill = r:CreateTexture(nil, "ARTWORK")
+        r.fill = r:CreateTexture(nil, "ARTWORK") -- (part of the votes)
         r.fill:SetPoint("TOPLEFT", 3, -3)
         r.fill:SetPoint("BOTTOMLEFT", 3, 3)
-        r.fill:SetColorTexture(0.8, 0.6, 0.1, 0.35)
+        r.fill:SetColorTexture(unpack(S.C.fill))
         r.text = S.Text(r, "GameFontHighlightSmall")
         r.text:SetPoint("LEFT", 10, 0)
         r.pct = S.Text(r, "GameFontNormalSmall")
         r.pct:SetPoint("RIGHT", -10, 0)
-        local hl = r:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        hl:SetBlendMode("ADD")
-        hl:SetAllPoints()
+        S.Hover(r, 12)
         poll.rows[i] = r
       end
       r:ClearAllPoints()
@@ -465,8 +489,15 @@ function PostCard.Create(parent)
       r.text:SetText((mine == i and "|TInterface\\Buttons\\UI-CheckBox-Check:14:14|t " or "") .. opt)
       local pct = total > 0 and (counts[i] or 0) / total or 0
       if showResults then
-        r.fill:SetWidth(math.max(1, (inner - 6) * pct))
+        local full = math.max(1, (inner - 6) * pct)
+        local fresh = S.phone and not r.fill:IsShown() and self.pollShown == p.id
         r.fill:Show()
+        if fresh then -- I just voted: the bars grow
+          ns.Phone.Tween(r, "vote", 0.5, function(k) r.fill:SetWidth(math.max(1, full * k)) end)
+        elseif not ns.Phone.Running(r, "vote") or self.pollShown ~= p.id then
+          ns.Phone.Stop(r, "vote")
+          r.fill:SetWidth(full)
+        end
         r.pct:SetText(math.floor(pct * 100 + 0.5) .. "%")
       else
         r.fill:Hide()
@@ -488,6 +519,7 @@ function PostCard.Create(parent)
     poll.foot:SetText(string.format(L["%d votes"], total) .. " · " .. status)
     h = h + 16
     poll:SetHeight(h)
+    self.pollShown = p.id
     poll:Show()
     return h
   end

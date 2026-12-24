@@ -62,15 +62,18 @@ UI.Register({
     self.head.motd:SetPoint("TOPLEFT", self.head.info, "BOTTOMLEFT", 0, -4)
     self.head.motd:SetPoint("RIGHT", -12, 0)
     self.tabs = {}
-    local x = 0
+    local x, list = 0, {}
     for _, def in ipairs({ { "feed", L["Guild feed"] }, { "members", L["Members"] } }) do
       local t = S.Tab(c, def[2], function() self.tab = def[1]; self:Refresh(true) end)
       t:SetPoint("TOPLEFT", x, -76)
       x = x + t:GetWidth() + 2
       self.tabs[def[1]] = t
+      list[#list + 1] = t
     end
+    S.FitTabs(list, 352)
     local rule = S.Rule(c)
     rule:SetPoint("TOPLEFT", 0, -103); rule:SetPoint("TOPRIGHT", 0, -103)
+    rule:SetShown(not S.phone)
     self.feedBody = CreateFrame("Frame", nil, c)
     self.feedBody:SetPoint("TOPLEFT", 0, -110)
     self.feedBody:SetPoint("BOTTOMRIGHT")

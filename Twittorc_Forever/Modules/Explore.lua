@@ -60,6 +60,12 @@ local function search(q)
   return people, posts
 end
 
+-- the dark bar behind the tabs of the phone
+local function c_tabs(page, on)
+  local back = page.container.tabBack
+  if back then back:SetShown(on) end
+end
+
 UI.Register({
   id = "explore", sidebar = true,
   icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
@@ -68,12 +74,13 @@ UI.Register({
     self.titleFs = S.Text(c, "GameFontNormalLarge")
     self.titleFs:SetPoint("TOPLEFT", 4, -4)
     self.tabs = {}
-    local x = 0
+    local x, list = 0, {}
     for _, def in ipairs({ { "top", L["Top"] }, { "photos", L["Photos"] }, { "latest", L["Latest"] } }) do
       local t = S.Tab(c, def[2], function() self.tab = def[1]; self:Refresh(true) end)
       t:SetPoint("TOPLEFT", x, -26)
       x = x + t:GetWidth() + 2
       self.tabs[def[1]] = t
+      list[#list + 1] = t
     end
     local rule = S.Rule(c)
     rule:SetPoint("TOPLEFT", 0, -53); rule:SetPoint("TOPRIGHT", 0, -53)
@@ -86,6 +93,15 @@ UI.Register({
     self.list.header = self.header
     self.rows = S.Pool(function() return ns.PersonRow(self.header) end)
     self.tab = "top"
+    if S.phone then -- the search box is in the header; trends and players to follow above the top posts
+      self.titleFs:Hide(); rule:Hide()
+      for _, t in ipairs(list) do t:ClearAllPoints(); t:SetPoint("TOPLEFT", 0, 0) end
+      S.FitTabs(list, 352)
+      self.body = body
+      self.side = UI.BuildSidebar(self.header)
+      self.side:SetPoint("TOPLEFT"); self.side:SetPoint("TOPRIGHT")
+      self.side:SetHeight(10)
+    end
   end,
   Show = function(self, q)
     self.query = q
@@ -96,6 +112,11 @@ UI.Register({
     local searching = q and q:match("%S")
     for k, t in pairs(self.tabs) do t:SetSelected(k == self.tab); t:SetShown(not searching) end
     self.rows:ReleaseAll()
+    if S.phone then
+      self.body:SetPoint("TOPLEFT", 0, searching and 0 or -36)
+      c_tabs(self, not searching)
+      self.side:SetShown(not searching and self.tab == "top")
+    end
     if searching then
       self.titleFs:SetText(string.format(L["Results for \"%s\""], q))
       local people, posts = search(q)
@@ -114,7 +135,11 @@ UI.Register({
       self.list:SetPosts(posts, not fresh)
     else
       self.titleFs:SetText(L["Explore Azeroth"])
-      self.header:Hide()
+      self.header:SetShown(S.phone and self.tab == "top" or false)
+      if self.header:IsShown() then
+        self.side:Refresh()
+        self.header:SetHeight(self.side.trends:GetHeight() + 8 + self.side.who:GetHeight() + 48)
+      end
       local list
       if self.tab == "photos" then
         list = Store.Posts(function(p) return p.ph and not p.re and p.k ~= "s" and UI.Visible(p) end, 100)

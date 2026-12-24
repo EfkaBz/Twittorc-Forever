@@ -12,10 +12,11 @@ UI.Register({
     local title = S.Text(c, "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 4, -4)
     title:SetText(L["Saved posts"])
+    title:SetShown(not S.phone)
     local body = CreateFrame("Frame", nil, c)
-    body:SetPoint("TOPLEFT", 0, -30)
+    body:SetPoint("TOPLEFT", 0, S.phone and -2 or -30)
     body:SetPoint("BOTTOMRIGHT")
-    self.list = ns.FeedList.Create(body, L["Save posts with the book button to find them here. Saved posts are kept."])
+    self.list = ns.FeedList.Create(body, L["Save posts to find them here. Saved posts are kept."])
   end,
   Show = function(self) self:Refresh(true) end,
   Refresh = function(self, fresh)

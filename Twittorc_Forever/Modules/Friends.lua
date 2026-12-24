@@ -59,7 +59,6 @@ function ns.PersonRow(parent)
   r.name:SetPoint("TOPLEFT", r.avatar, "TOPRIGHT", 10, -2)
   r.badge = r:CreateTexture(nil, "OVERLAY")
   r.badge:SetSize(14, 14)
-  r.badge:SetPoint("LEFT", r.name, "RIGHT", 5, 0)
   r.badge:SetTexture(ns.ADDON_ICON)
   r.sub = S.Text(r, "GameFontHighlightSmall", "muted")
   r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -4)
@@ -69,17 +68,21 @@ function ns.PersonRow(parent)
     ns.Posts.Follow(name, not Store.IsFollowing(ns.Me(), name))
   end)
   r.follow:SetPoint("RIGHT", -10, 0)
-  r.whisper = S.Button(r, L["Whisper"], 80, 22, function(self)
+  local function whisper(self)
     local row = self:GetParent()
     local bnTell = ChatFrame_SendBNetTell or (ChatFrameUtil and ChatFrameUtil.SendBNetTell)
     if row.bn and row.btag and bnTell then pcall(bnTell, row.btag) return end
     ns.Whisper(row.full)
-  end)
+  end
+  if S.phone then
+    r.whisper = S.IconButton(r, 20, "Interface\\Icons\\INV_Letter_15", L["Whisper"], whisper)
+    r.sub:SetPoint("RIGHT", -144, 0)
+    r.name:SetWidth(140)
+  else
+    r.whisper = S.Button(r, L["Whisper"], 80, 22, whisper)
+  end
   r.whisper:SetPoint("RIGHT", r.follow, "LEFT", -6, 0)
-  local hl = r:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  hl:SetBlendMode("ADD")
-  hl:SetPoint("TOPLEFT", 3, -3); hl:SetPoint("BOTTOMRIGHT", -3, 3)
+  S.Hover(r, 12, 3)
   r:SetScript("OnClick", function(self) UI.OpenProfile(self.full) end)
   -- e = { full, sub, online, bn, btag, class }
   function r:SetPerson(e)
@@ -89,12 +92,15 @@ function ns.PersonRow(parent)
     self.avatar:SetPicture(ra, sx, c, av)
     self.avatar:SetRing(ns.Stories.RingState(e.full))
     self.avatar:SetDesaturated(e.online == false)
-    self.name:SetText(ns.ColoredName(e.full, c))
+    self.name:SetText(ns.ColoredName(e.full, c, S.phone))
     self.badge:SetShown(ns.Net.IsPeer(e.full) or e.full == ns.Me())
-    self.sub:SetText(e.sub or "")
+    self.badge:SetPoint("LEFT", self.name, "LEFT", math.min(140, self.name:GetStringWidth()) + 5, 0)
+    self.sub:SetText(S.phone and ns.Handle(e.full) .. (e.sub and e.sub ~= "" and " · " .. e.sub or "") or e.sub or "")
     local me = e.full == ns.Me()
     self.follow:SetShown(not me)
-    self.follow:SetText(Store.IsFollowing(ns.Me(), e.full) and L["Unfollow"] or L["Follow"])
+    local following = Store.IsFollowing(ns.Me(), e.full)
+    S.Primary(self.follow, not following)
+    self.follow:SetText(following and L["Unfollow"] or L["Follow"])
     self.whisper:SetShown(not me and e.online ~= false)
   end
   return r
@@ -119,7 +125,7 @@ function ns.PeopleList(container, emptyText)
           local h = self.heads:Get()
           h:ClearAllPoints()
           h:SetPoint("TOPLEFT", 4, y - 4)
-          h:SetText(sec[1] .. "  |cff888888" .. #sec[2] .. "|r")
+          h:SetText(sec[1] .. "  " .. ns.MUTED .. #sec[2] .. "|r")
           y = y - 26
         end
         for i = 1, math.min(#sec[2], 150) do
@@ -158,7 +164,7 @@ UI.Register({
   label = function() return L["Friends"] end,
   Build = function(self, c)
     self.tabs = {}
-    local x = 0
+    local x, list = 0, {}
     for _, def in ipairs({ { "friends", L["Friends"] }, { "following", L["Following"] }, { "followers", L["Followers"] },
       { "suggest", L["Suggestions"] } }) do
       local t = S.Tab(c, def[2], function()
@@ -169,7 +175,9 @@ UI.Register({
       t:SetPoint("TOPLEFT", x, 0)
       x = x + t:GetWidth() + 2
       self.tabs[def[1]] = t
+      list[#list + 1] = t
     end
+    S.FitTabs(list, 352)
     local rule = S.Rule(c)
     rule:SetPoint("TOPLEFT", 0, -27); rule:SetPoint("TOPRIGHT", 0, -27)
     local body = CreateFrame("Frame", nil, c)
@@ -178,6 +186,12 @@ UI.Register({
     self.list = ns.PeopleList(body, L["Nobody here yet."])
     self.hint = S.Text(c, "GameFontDisableSmall")
     self.hint:SetPoint("TOPRIGHT", 0, -8)
+    if S.phone then
+      rule:Hide()
+      body:SetPoint("TOPLEFT", 0, -54)
+      self.hint:ClearAllPoints()
+      self.hint:SetPoint("TOPLEFT", 6, -35)
+    end
     self.tab = "friends"
   end,
   -- arg: nil, or { tab = "following" / "followers", who = player } (from a profile's counters)

@@ -19,10 +19,11 @@
 
 ## English
 
-Twittorc Forever brings a social network into World of Warcraft: Forever. Write shouts, take photos of your adventure, post stories, give Gratz!, run polls and follow other players, all in a window built in the game's own style.
+Twittorc Forever brings a social network into World of Warcraft: Forever. Write shouts, take photos of your adventure, post stories, give Gratz!, run polls and follow other players, all in an animated phone, or in a window built in the game's own style.
 
 ### Features
 
+- **Two themes:** *Default*, an animated phone with a tab bar, sliding pages and a live island for notifications (size from 70 to 140 %), and *Forever*, a window in the game's own style.
 - **Feed:** *For you* shows every shout of the realm, newest first; *Following* shows the players you follow, your friends and your guild.
 - **Shouts:** up to 280 characters, with #tags and @mentions. Choose the audience of each post: everyone, friends or guild.
 - **Reactions:** Gratz! (likes), comments, Echoes (reposts and quotes) and bookmarks.
@@ -42,6 +43,8 @@ Twittorc Forever brings a social network into World of Warcraft: Forever. Write 
 Posts travel between players who have the addon, through a hidden realm channel, the guild, the group, whispers and Battle.net. The more players use it, the bigger the feed.
 
 ### Screenshots
+
+*Forever theme.*
 
 <p align="center">
   <img src="screenshots/feed.jpg" alt="Feed" width="900"><br><br>
@@ -72,10 +75,11 @@ Copy the `Twittorc_Forever` folder into `Interface\AddOns`, then restart the gam
 
 ## Français
 
-Twittorc Forever apporte un réseau social dans World of Warcraft: Forever. Écrivez des shouts, prenez des photos de votre aventure, publiez des stories, donnez des Gratz!, lancez des sondages et suivez d'autres joueurs, dans une fenêtre au style du jeu.
+Twittorc Forever apporte un réseau social dans World of Warcraft: Forever. Écrivez des shouts, prenez des photos de votre aventure, publiez des stories, donnez des Gratz!, lancez des sondages et suivez d'autres joueurs, dans un téléphone animé ou dans une fenêtre au style du jeu.
 
 ### Fonctionnalités
 
+- **Deux thèmes :** *Par défaut*, un téléphone animé avec barre d'onglets, pages glissantes et encoche animée pour les notifications (taille de 70 à 140 %), et *Forever*, une fenêtre au style du jeu.
 - **Fil :** *For you* montre tous les shouts du royaume, du plus récent au plus ancien ; *Following* montre les joueurs que vous suivez, vos amis et votre guilde.
 - **Shouts :** jusqu'à 280 caractères, avec #tags et @mentions. Choisissez l'audience de chaque post : tout le monde, amis ou guilde.
 - **Réactions :** Gratz! (j'aime), commentaires, Echoes (repartages et citations) et signets.

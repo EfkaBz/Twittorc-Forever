@@ -59,10 +59,12 @@ local function create()
   local top = -40 - frame.scene:GetHeight() - 14
   local col1, col2 = 24, W / 2 + 6
 
+  frame.labels = {}
   local function label(text, x, y)
     local fs = S.Text(frame, "GameFontNormalSmall")
     fs:SetPoint("TOPLEFT", x, y)
     fs:SetText(text)
+    frame.labels[#frame.labels + 1] = fs
     return fs
   end
   label(L["Pose"], col1, top)
@@ -112,9 +114,46 @@ local function create()
   frame.hint:SetText(L["Drag the picture to turn, wheel to zoom."])
 end
 
+-- the phone: one column under the picture
+local function toPhone()
+  local w = frame:GetWidth() - 28
+  frame.scene:SetPoint("TOP", 0, -54)
+  frame.scene:SetSize(w, math.floor(w * 0.7))
+  local y = -54 - frame.scene:GetHeight() - 8
+  frame.hint:ClearAllPoints()
+  frame.hint:SetPoint("TOP", 0, y)
+  y = y - 24
+  for i, row in ipairs({ frame.pose, frame.filter, frame.backdrop }) do
+    row:ClearAllPoints()
+    row:SetPoint("TOPRIGHT", -14, y)
+    frame.labels[i]:ClearAllPoints()
+    frame.labels[i]:SetPoint("TOPLEFT", 18, y - 5)
+    y = y - 32
+  end
+  frame.frameCheck:ClearAllPoints()
+  frame.frameCheck:SetPoint("TOPLEFT", 16, y)
+  y = y - 44
+  for i, s in ipairs({ frame.rotate, frame.zoom }) do
+    s:ClearAllPoints()
+    s:SetWidth(w / 2 - 10)
+    s:SetPoint("TOPLEFT", 16 + (i - 1) * (w / 2 + 6), y)
+  end
+  frame.shot:ClearAllPoints()
+  frame.shot:SetPoint("BOTTOMLEFT", 14, 66)
+  frame.retake:ClearAllPoints()
+  frame.retake:SetPoint("BOTTOMRIGHT", -14, 66)
+  frame.use:ClearAllPoints()
+  frame.use:SetSize(w, 34)
+  frame.use:SetPoint("BOTTOM", 0, 24)
+  S.Primary(frame.use)
+end
+
 -- done(ph): called with the photo (else a new post is opened with it)
 function Studio.Open(done)
-  if not frame then create() end
+  if not frame then
+    create()
+    if S.phone then toPhone() end
+  end
   onDone = done
   ph = Scene.Capture()
   frame:Show()

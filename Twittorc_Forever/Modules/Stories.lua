@@ -64,8 +64,41 @@ function Stories.CreateBar(parent)
     b.plus:SetSize(18, 18)
     b.plus:SetPoint("BOTTOMRIGHT", b.avatar, "BOTTOMRIGHT", 2, -2)
     b.plus:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
+    if S.phone then
+      b.plus:SetSize(20, 20)
+      b.plus:SetTexture(ns.Phone.DIR .. "round32")
+      b.plus:SetVertexColor(unpack(S.C.gold))
+      b.plus:SetParent(b.avatar)
+      b.plus:SetDrawLayer("OVERLAY", 6)
+      local g = ns.Phone.Glyph(b.avatar, "plus", 13, ns.Phone.K.ink, "OVERLAY")
+      g:SetDrawLayer("OVERLAY", 7)
+      g:SetPoint("CENTER", b.plus)
+      hooksecurefunc(b.plus, "Show", function() g:Show() end)
+      hooksecurefunc(b.plus, "Hide", function() g:Hide() end)
+      b:RegisterForDrag("LeftButton")
+      b:SetScript("OnDragStart", function() bar:Drag() end)
+      b:SetScript("OnDragStop", function() bar:Drop() end)
+    end
     return b
   end)
+  -- the phone: more stories than the width, the row follows the finger
+  if S.phone then
+    bar:SetClipsChildren(true)
+    bar:EnableMouse(true)
+    bar.off = 0
+    function bar:Slide(off)
+      self.off = math.max(0, math.min(math.max(0, (self.total or 0) - self:GetWidth()), off))
+      for i = 1, self.items.used do self.items.frames[i]:SetPoint("LEFT", self.items.frames[i].x - self.off, 0) end
+    end
+    function bar:Drag()
+      local x0, off = GetCursorPosition(), self.off
+      self:SetScript("OnUpdate", function() self:Slide(off + (x0 - GetCursorPosition()) / self:GetEffectiveScale()) end)
+    end
+    function bar:Drop() self:SetScript("OnUpdate", nil) end
+    bar:RegisterForDrag("LeftButton")
+    bar:SetScript("OnDragStart", bar.Drag)
+    bar:SetScript("OnDragStop", bar.Drop)
+  end
   function bar:Refresh()
     self.items:ReleaseAll()
     local x = 10
@@ -81,12 +114,13 @@ function Stories.CreateBar(parent)
       b.avatar:SetRing(nil)
       b.name:SetText(L["Your story"])
       b.plus:Show()
+      b.x = x
       b:SetScript("OnClick", function() ns.PhotoStudio.Open(function(ph) ns.Composer.Open({ ph = ph, story = true }) end) end)
       x = x + 68
     end
     local width = self:GetWidth() > 10 and self:GetWidth() or 600
     for _, a in ipairs(authors) do
-      if x + 62 > width - 6 then break end
+      if x + 62 > width - 6 and not S.phone then break end
       local b = self.items:Get()
       b:ClearAllPoints()
       b:SetPoint("LEFT", x, 0)
@@ -94,8 +128,13 @@ function Stories.CreateBar(parent)
       b.avatar:SetRing(a.unseen and "new" or "seen")
       b.name:SetText(a.name == me and L["Your story"] or ns.DisplayName(a.name))
       b.plus:Hide()
+      b.x = x
       b:SetScript("OnClick", function() Stories.Play(a.name) end)
       x = x + 68
+    end
+    if S.phone then
+      self.total = x + 4
+      self:Slide(self.off)
     end
     return self:GetHeight()
   end
@@ -124,26 +163,26 @@ local function show()
       bar:ClearAllPoints()
       local w = (viewer:GetWidth() - 40 - (#a.stories - 1) * 4) / #a.stories
       bar:SetWidth(w)
-      bar:SetPoint("TOPLEFT", 20 + (i - 1) * (w + 4), -16)
+      bar:SetPoint("TOPLEFT", 20 + (i - 1) * (w + 4), S.phone and -14 or -16)
       bar.fill:SetWidth(i < index and w or 0.01)
     else
       bar:Hide()
     end
   end
   viewer.avatar:SetName(p.by)
-  viewer.name:SetText(ns.ColoredName(p.by, (ns.Identity.Look(p.by))) .. "  |cff888888" .. ns.Ago(p.t) .. "|r")
+  viewer.name:SetText(ns.ColoredName(p.by, (ns.Identity.Look(p.by))) .. "  " .. ns.MUTED .. ns.Ago(p.t) .. "|r")
   if p.ph then
     viewer.scene:Render(p.ph, p.by)
     viewer.text:ClearAllPoints()
     viewer.text:SetPoint("TOPLEFT", viewer.scene, "BOTTOMLEFT", 0, -10)
     viewer.text:SetPoint("RIGHT", viewer, "RIGHT", -20, 0)
-    viewer.text:SetFontObject(GameFontHighlight)
+    S.SetFont(viewer.text, "GameFontHighlight")
   else
     viewer.scene:Hide()
     viewer.text:ClearAllPoints()
     viewer.text:SetPoint("TOPLEFT", 30, -120)
     viewer.text:SetPoint("RIGHT", viewer, "RIGHT", -30, 0)
-    viewer.text:SetFontObject(GameFontHighlightHuge or GameFontHighlightLarge)
+    S.SetFont(viewer.text, "GameFontHighlightHuge")
   end
   viewer.text:SetText(ns.Posts.Format(p.x or ""))
   viewer.post = p
@@ -176,7 +215,7 @@ local function create()
     b.fill = b:CreateTexture(nil, "ARTWORK")
     b.fill:SetPoint("TOPLEFT")
     b.fill:SetPoint("BOTTOMLEFT")
-    b.fill:SetColorTexture(1, 0.82, 0, 1)
+    b.fill:SetColorTexture(unpack(S.C.gold))
     viewer.bars[i] = b
   end
   viewer.avatar = S.Avatar(viewer, 32)
@@ -210,6 +249,18 @@ local function create()
     end
   end)
   viewer.reply:SetPoint("BOTTOMRIGHT", -20, 16)
+  if S.phone then -- the whole screen, like a story should be
+    viewer.close:ClearAllPoints()
+    viewer.close:SetPoint("TOPRIGHT", -12, -26)
+    viewer.close:SetFrameLevel(viewer:GetFrameLevel() + 40)
+    viewer.scene:SetPoint("TOPLEFT", 14, -70)
+    viewer.scene:SetSize(viewer:GetWidth() - 28, 430)
+    S.Primary(viewer.reply)
+    viewer.gratz:SetPoint("BOTTOMLEFT", 20, 30)
+    viewer.reply:SetPoint("BOTTOMRIGHT", -16, 28)
+    prev:SetPoint("BOTTOMRIGHT", viewer, "BOTTOM", 0, 64)
+    nextB:SetPoint("BOTTOMLEFT", viewer, "BOTTOM", 0, 64)
+  end
   viewer.pause = false
   viewer:SetScript("OnUpdate", function(self, e)
     if not self.post or self.pause then return end
@@ -235,7 +286,7 @@ function Stories.Play(name)
   for i, p in ipairs(queue[author].stories) do
     if not ns.global.seen[seenKey(p.id)] then index = i break end
   end
-  viewer:Show()
+  if S.phone then S.Open(viewer) else viewer:Show() end
   show()
 end
 

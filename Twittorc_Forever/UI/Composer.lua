@@ -19,8 +19,30 @@ end
 
 local function text() return frame.area.edit:GetText() or "" end
 
+-- the phone: one column, "Shout!" at the top right
+local function layoutPhone(y, inner)
+  frame.avatar:SetPoint("TOPLEFT", 14, y)
+  frame.area:SetPoint("TOPLEFT", 66, y)
+  frame.area:SetSize(inner - 52, 128)
+  y = y - 134
+  frame.counter:SetPoint("TOPRIGHT", -18, y)
+  frame.bottom:SetPoint("TOPLEFT", 14, y)
+  frame.bottom:SetPoint("TOPRIGHT", -14, y)
+  y = y - 74
+  if state.ph then
+    frame.scene:SetPoint("TOPLEFT", 14, y)
+    frame.scene:SetSize(inner, math.floor(inner * (state.poll and 0.5 or 0.7)))
+    frame.scene:Render(state.ph, ns.Me())
+    y = y - frame.scene:GetHeight() - 12
+  end
+  if state.poll then
+    frame.pollBox:SetPoint("TOPLEFT", 14, y)
+    frame.pollBox:SetSize(inner, 4 * 36 + 34)
+  end
+end
+
 local function layout()
-  local y = -36
+  local y = S.phone and -56 or -36
   -- context (reply / quote)
   local ctx = ""
   if state.re then
@@ -35,6 +57,14 @@ local function layout()
   frame.context:SetText(ctx)
   frame.context:SetShown(ctx ~= "")
   if ctx ~= "" then y = y - 18 end
+  if S.phone then
+    for _, f in ipairs({ frame.avatar, frame.area, frame.counter, frame.bottom, frame.scene, frame.pollBox }) do f:ClearAllPoints() end
+    frame.scene:SetShown(state.ph ~= nil)
+    frame.removePhoto:SetShown(state.ph ~= nil)
+    frame.pollBox:SetShown(state.poll and true or false)
+    layoutPhone(y, frame:GetWidth() - 28)
+    return
+  end
 
   frame.avatar:ClearAllPoints()
   frame.avatar:SetPoint("TOPLEFT", 18, y)
@@ -81,7 +111,7 @@ local function refreshCounter()
   frame.counter:SetText(tostring(left))
   if left < 0 then frame.counter:SetTextColor(1, 0.3, 0.3)
   elseif left < 20 then frame.counter:SetTextColor(1, 0.82, 0)
-  else frame.counter:SetTextColor(0.66, 0.62, 0.52) end
+  else frame.counter:SetTextColor(unpack(S.C.muted)) end
   local hasContent = n > 0 or state.ph or state.extra
   local pollOk = true
   if state.poll then
@@ -119,6 +149,39 @@ local function submit()
   S.Close(frame)
 end
 
+-- the pieces that have another place on the phone
+local function toPhone()
+  frame.context:SetPoint("TOPLEFT", 18, -54)
+  S.Primary(frame.post)
+  frame.post:SetParent(frame)
+  frame.post:SetFrameLevel(frame.close:GetFrameLevel())
+  frame.post:SetHeight(30)
+  frame.post:ClearAllPoints()
+  frame.post:SetPoint("TOPRIGHT", -12, -11)
+  frame.removePhoto:SetPoint("TOPRIGHT", frame.scene, "TOPRIGHT", -8, -8)
+  frame.photoBtn:ClearAllPoints()
+  frame.photoBtn:SetPoint("TOPLEFT", 0, 0)
+  frame.pollBtn:ClearAllPoints()
+  frame.pollBtn:SetPoint("LEFT", frame.photoBtn, "RIGHT", 8, 0)
+  frame.story:ClearAllPoints()
+  frame.story:SetPoint("LEFT", frame.pollBtn, "RIGHT", 12, 0)
+  frame.audience:ClearAllPoints()
+  frame.audience:SetPoint("TOPRIGHT", 0, -38)
+  frame.audience:SetWidth(130)
+  frame.hint:ClearAllPoints()
+  frame.hint:SetPoint("TOPLEFT", 2, -42)
+  frame.hint:SetPoint("RIGHT", frame.audience, "LEFT", -8, 0)
+  frame.hint:SetWordWrap(true)
+  for i, e in ipairs(frame.pollEdits) do
+    e:ClearAllPoints()
+    e:SetPoint("TOPLEFT", 0, -(i - 1) * 36)
+    e:SetWidth(frame:GetWidth() - 28)
+    e.hintText:SetPoint("LEFT", 12, 0)
+  end
+  frame.durLabel:ClearAllPoints()
+  frame.durLabel:SetPoint("TOPLEFT", 2, -4 * 36 - 8)
+end
+
 local function create()
   frame = S.Dialog("TwittorcComposer", W, 300, L["New shout"])
   frame.context = S.Text(frame, "GameFontNormalSmall")
@@ -132,11 +195,9 @@ local function create()
   frame.counter = S.Text(frame, "GameFontNormalSmall")
 
   frame.scene = ns.Scene.Create(frame)
-  frame.removePhoto = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  frame.removePhoto:SetSize(24, 24)
+  frame.removePhoto = S.CloseX(frame, function() state.ph = nil; layout(); refreshCounter() end)
   frame.removePhoto:SetPoint("TOPRIGHT", frame.scene, "TOPRIGHT", 2, 2)
   frame.removePhoto:SetFrameLevel(frame.scene:GetFrameLevel() + 10)
-  frame.removePhoto:SetScript("OnClick", function() state.ph = nil; layout(); refreshCounter() end)
 
   -- poll
   frame.pollBox = CreateFrame("Frame", nil, frame)
@@ -145,6 +206,7 @@ local function create()
     local e = S.Edit(frame.pollBox, W - 110, false, 100)
     e:SetPoint("TOPLEFT", 6, -(i - 1) * 26)
     local ph = S.Text(e, "GameFontDisableSmall")
+    e.hintText = ph
     ph:SetPoint("LEFT", 2, 0)
     ph:SetText(string.format(L["Choice %d"], i) .. (i > 2 and (" (" .. L["optional"] .. ")") or ""))
     e:SetScript("OnTextChanged", function(self) ph:SetShown(self:GetText() == ""); refreshCounter() end)
@@ -155,6 +217,7 @@ local function create()
   local durLabel = S.Text(frame.pollBox, "GameFontNormalSmall")
   durLabel:SetPoint("TOPLEFT", 6, -4 * 26 - 6)
   durLabel:SetText(L["Poll length"])
+  frame.durLabel = durLabel
   frame.pollDur = S.Dropdown(frame.pollBox, 110, DURATIONS, function() return state.pollTime end,
     function(v) state.pollTime = v end)
   frame.pollDur:SetPoint("LEFT", durLabel, "RIGHT", 10, 0)
@@ -188,6 +251,7 @@ local function create()
   frame.area.edit:SetScript("OnKeyDown", function(_, key)
     if key == "ENTER" and IsControlKeyDown() and frame.post:IsEnabled() then submit() end
   end)
+  if S.phone then toPhone() end
 end
 
 function Composer.Show()

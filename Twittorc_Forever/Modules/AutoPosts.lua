@@ -136,10 +136,9 @@ local function create()
   end)
   toast.write:SetPoint("LEFT", toast.share, "RIGHT", 4, 0)
 
-  toast.close = CreateFrame("Button", nil, toast, "UIPanelCloseButton")
-  toast.close:SetSize(24, 24)
-  toast.close:SetPoint("TOPRIGHT", -3, -3)
-  toast.close:SetScript("OnClick", done)
+  toast.close = S.CloseX(toast, function() done() end)
+  toast.close:SetPoint("TOPRIGHT", S.phone and -6 or -3, S.phone and -6 or -3)
+  S.Primary(toast.share)
 
   -- time left: thin gold bar along the bottom edge
   toast.bar = CreateFrame("StatusBar", nil, toast)

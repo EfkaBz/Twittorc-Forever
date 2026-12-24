@@ -73,10 +73,15 @@ UI.Register({
       return t
     end
     local a = tab("foryou", L["For you"], 0)
-    tab("following", L["Following"], a:GetWidth() + 4)
+    local b = tab("following", L["Following"], a:GetWidth() + 4)
+    S.FitTabs({ a, b }, 352)
     local rule = S.Rule(c)
     rule:SetPoint("TOPLEFT", 0, -27)
     rule:SetPoint("TOPRIGHT", 0, -27)
+    if S.phone then
+      rule:Hide()
+      self.right = S.IconButton(c, 24, "Interface\\Icons\\INV_Misc_Spyglass_02", L["Photo studio"], function() ns.PhotoStudio.Open() end)
+    end
     local body = CreateFrame("Frame", nil, c)
     body:SetPoint("TOPLEFT", 0, -34)
     body:SetPoint("BOTTOMRIGHT")
@@ -99,11 +104,9 @@ UI.Register({
     box.text:SetText(L["What's happening in Azeroth?"])
     box.photo = S.IconButton(box, 24, "Interface\\Icons\\INV_Misc_Spyglass_02", L["Photo studio"], function() ns.PhotoStudio.Open() end)
     box.photo:SetPoint("RIGHT", -12, 0)
+    box.photo:SetShown(not S.phone) -- (in the header of the phone)
     box:SetScript("OnClick", function() ns.Composer.Open() end)
-    local hl = box:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-    hl:SetBlendMode("ADD")
-    hl:SetPoint("TOPLEFT", 4, -4); hl:SetPoint("BOTTOMRIGHT", -4, 4)
+    S.Hover(box, 12, 4)
     self.box = box
     header:SetHeight(1)
     self.header = header
@@ -114,7 +117,7 @@ UI.Register({
     for k, t in pairs(self.tabs) do t:SetSelected(k == key) end
     self.box.avatar:SetName(ns.Me())
     local sh = self.stories:Refresh()
-    self.header:SetHeight(sh + 6 + 48)
+    self.header:SetHeight(sh + 6 + 48 + (S.phone and 4 or 0))
     self.header:Show()
     local list = key == "following" and Feed.Following() or Feed.ForYou()
     if fresh or self.key ~= key then

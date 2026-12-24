@@ -123,6 +123,7 @@ local function cell()
   b.sel:SetPoint("TOPLEFT", -4, 4); b.sel:SetPoint("BOTTOMRIGHT", 4, -4)
   b.sel:SetTexture("Interface\\Buttons\\CheckButtonHilight")
   b.sel:SetBlendMode("ADD")
+  b.sel:SetVertexColor(unpack(S.C.gold))
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   b:SetScript("OnClick", function(self)
     state.av = self.value
@@ -135,7 +136,7 @@ end
 
 local function create()
   frame = S.Dialog("TwittorcAvatarPicker", 480, 540, L["Profile picture"])
-  frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  if not S.phone then frame:SetFrameStrata("FULLSCREEN_DIALOG") end
 
   frame.avatar = S.Avatar(frame, 72)
   frame.avatar:SetPoint("TOPLEFT", 24, -40)
@@ -178,6 +179,25 @@ local function create()
   frame.use:SetPoint("BOTTOMRIGHT", -20, 18)
   frame.cancel = S.Button(frame, CANCEL or "Cancel", 100, 24, function() S.Close(frame) end)
   frame.cancel:SetPoint("RIGHT", frame.use, "LEFT", -8, 0)
+  if S.phone then
+    local w = frame:GetWidth() - 28
+    frame.avatar:SetPoint("TOPLEFT", 16, -56)
+    frame.raceBtn:SetWidth(123); frame.raceBtn.fitWidth = 111; frame.raceBtn:SetText(L["Race portrait"])
+    frame.classBtn:SetWidth(123); frame.classBtn.fitWidth = 111; frame.classBtn:SetText(L["Class emblem"])
+    frame.raceBtn:SetPoint("TOPLEFT", frame.avatar, "TOPRIGHT", 12, -10)
+    local list = {}
+    for i, s in ipairs(SOURCES) do list[i] = frame.tabs[s.key] end
+    for _, t in ipairs(list) do t:ClearAllPoints(); t:SetPoint("TOPLEFT", 14, -142) end
+    S.FitTabs(list, w)
+    box:SetPoint("TOPLEFT", 14, -180)
+    box:SetPoint("BOTTOMRIGHT", -14, 72)
+    frame.empty:SetWidth(280)
+    frame.cancel:Hide()
+    frame.use:ClearAllPoints()
+    frame.use:SetSize(w, 34)
+    frame.use:SetPoint("BOTTOM", 0, 24)
+    S.Primary(frame.use)
+  end
 end
 
 -- current: nil / "c" / icon id; onPick(av) when the player confirms

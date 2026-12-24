@@ -8,6 +8,7 @@ local Store, UI, Identity = ns.Store, ns.UI, ns.Identity
 local Profile = {}
 ns.Profile = Profile
 
+local BANNER_H, AVATAR, OVER = 150, 96, 48 -- (smaller on the phone)
 local TABS = { "posts", "photos", "ach", "mentions", "hl" }
 local TAB_LABELS = function() return {
   posts = L["Shouts"], photos = L["Photos"], ach = L["Achievements"], mentions = L["Mentions"], hl = L["Highlights"],
@@ -103,6 +104,7 @@ UI.Register({
   icon = "Interface\\Icons\\INV_Misc_Head_Orc_01",
   label = function() return L["Profile"] end,
   Build = function(self, c)
+    if S.phone then BANNER_H, AVATAR, OVER = 130, 82, 42 end
     self.scroll = S.Scroll(c)
     self.scroll:SetAllPoints()
     local ch = self.scroll.child
@@ -116,7 +118,7 @@ UI.Register({
     self.banner = ns.Scene.Create(ch)
     self.banner:SetPoint("TOPLEFT", 0, 0)
     self.banner:SetPoint("TOPRIGHT", 0, 0)
-    self.banner:SetHeight(150)
+    self.banner:SetHeight(BANNER_H)
     -- my own banner: a click opens the banner chooser
     self.banner:EnableMouse(true)
     self.banner:SetScript("OnMouseUp", function()
@@ -131,11 +133,11 @@ UI.Register({
     end)
     if self.banner.place then
       self.banner.place:ClearAllPoints()
-      self.banner.place:SetPoint("BOTTOMLEFT", 18 + 96 + 14, 8)
+      self.banner.place:SetPoint("BOTTOMLEFT", 18 + AVATAR + 14, 8)
       self.banner.place:SetPoint("RIGHT", -60, 0)
     end
-    self.avatar = S.Avatar(ch, 96)
-    self.avatar:SetPoint("TOPLEFT", self.banner, "BOTTOMLEFT", 18, 48)
+    self.avatar = S.Avatar(ch, AVATAR)
+    self.avatar:SetPoint("TOPLEFT", self.banner, "BOTTOMLEFT", S.phone and 10 or 18, OVER)
     self.avatar:SetFrameLevel(self.banner:GetFrameLevel() + 10)
     self.avatar:SetScript("OnClick", function()
       if self.name and ns.Stories.RingState(self.name) then ns.Stories.Play(self.name)
@@ -153,6 +155,13 @@ UI.Register({
     self.handle:SetPoint("LEFT", self.nameFs, "RIGHT", 8, -2)
     self.titleFs = S.Text(ch, "GameFontNormal")
     self.titleFs:SetPoint("TOPLEFT", self.nameFs, "BOTTOMLEFT", 0, -4)
+    if S.phone then -- the handle has its own line
+      self.nameFs:SetWidth(330)
+      self.handle:ClearAllPoints()
+      self.handle:SetPoint("TOPLEFT", self.nameFs, "BOTTOMLEFT", 0, -3)
+      self.titleFs:SetPoint("TOPLEFT", self.handle, "BOTTOMLEFT", 0, -4)
+      self.titleFs:SetWidth(330)
+    end
     self.line = S.Text(ch, "GameFontHighlightSmall", "muted")
     self.line:SetPoint("TOPLEFT", self.titleFs, "BOTTOMLEFT", 0, -4)
     self.bio = S.Para(ch, "GameFontHighlight")
@@ -177,16 +186,22 @@ UI.Register({
     self.tabBar = CreateFrame("Frame", nil, ch)
     self.tabBar:SetHeight(28)
     self.tabs = {}
-    local x = 0
+    local x, list = 0, {}
     local labels = TAB_LABELS()
     for _, key in ipairs(TABS) do
       local t = S.Tab(self.tabBar, labels[key], function() self.tab = key; self:Refresh(true) end)
       t:SetPoint("LEFT", x, 0)
       x = x + t:GetWidth() + 2
       self.tabs[key] = t
+      list[#list + 1] = t
+    end
+    if S.phone then
+      for _, t in ipairs(list) do t:ClearAllPoints(); t:SetPoint("TOPLEFT", 0, 0) end
+      S.FitTabs(list, 352)
     end
     self.tabRule = S.Rule(self.tabBar)
     self.tabRule:SetPoint("BOTTOMLEFT"); self.tabRule:SetPoint("BOTTOMRIGHT")
+    self.tabRule:SetShown(not S.phone)
     -- content pools
     self.cards = S.Pool(function() return ns.PostCard.Create(ch) end)
     self.tiles = S.Pool(function() return photoTile(ch) end)
@@ -224,7 +239,7 @@ UI.Register({
     if ns.IsCreator(name) then
       -- the creator of the addon: crown and title, before the in-game title
       local creator = ns.CROWN .. " |cffffd100" .. L["Creator of Twittorc"] .. "|r"
-      title = title and title ~= "" and (creator .. "  |cff9a8f7a·|r  " .. title) or creator
+      title = title and title ~= "" and (creator .. "  " .. ns.HANDLE .. "·|r  " .. title) or creator
     end
     self.titleFs:SetText(title or "")
     local bits = {}
@@ -235,8 +250,8 @@ UI.Register({
     self.line:SetText(table.concat(bits, " · "))
     local private = p.prv and not close(name)
     self.bio:SetWidth(width - 36)
-    self.bio:SetText(private and ("|cff888888" .. L["Private profile: details are shown to friends, guildmates and followers they follow back."] .. "|r")
-      or (p.bio and ns.Posts.Format(p.bio)) or (me and ("|cff888888" .. L["Add a bio with Edit profile."] .. "|r") or ""))
+    self.bio:SetText(private and (ns.MUTED .. L["Private profile: details are shown to friends, guildmates and followers they follow back."] .. "|r")
+      or (p.bio and ns.Posts.Format(p.bio)) or (me and (ns.MUTED .. L["Add a bio with Edit profile."] .. "|r") or ""))
     -- counters
     local posts = Store.PostsBy(name)
     local stats = {
@@ -248,7 +263,7 @@ UI.Register({
     if p.il and not private then stats[#stats + 1] = string.format("|cffffffff%d|r %s", p.il, L["Item level"]) end
     if p.mo and not private then stats[#stats + 1] = string.format("|cffffffff%d|r %s", p.mo, L["Mounts"]) end
     if p.pe and not private then stats[#stats + 1] = string.format("|cffffffff%d|r %s", p.pe, L["Pets"]) end
-    self.stats:SetTextColor(0.66, 0.62, 0.52)
+    self.stats:SetTextColor(unpack(S.C.muted))
     self.stats:SetWidth(width - 36)
     self.stats:SetWordWrap(true)
     self.stats:SetText(table.concat(stats, "    "))
@@ -259,11 +274,20 @@ UI.Register({
     self.follow:SetShown(not me)
     self.whisper:SetShown(not me)
     local following = Store.IsFollowing(ns.Me(), name)
+    S.Primary(self.follow, not following)
     self.follow:SetText(following and L["Unfollow"] or L["Follow"])
     self.followsYou:SetText((not me and Store.IsFollowing(name, ns.Me())) and L["Follows you"] or "")
     -- tabs
     for key, t in pairs(self.tabs) do t:SetSelected(key == self.tab) end
     local top = 150 - 48 + 96 + 8 + 20 + 4 + 14 + 4 + 12 + 8 + self.bio:GetStringHeight() + 10 + self.stats:GetStringHeight() + 14
+    if S.phone then
+      self.line:SetWidth(width - 20)
+      top = BANNER_H - OVER + AVATAR + 12
+      for _, fs in ipairs({ self.nameFs, self.handle, self.titleFs, self.line, self.bio, self.stats }) do
+        top = top + fs:GetStringHeight() + 5
+      end
+      top = top + 14
+    end
     self.tabBar:ClearAllPoints()
     self.tabBar:SetPoint("TOPLEFT", 0, -top)
     self.tabBar:SetWidth(width)
@@ -283,7 +307,7 @@ UI.Register({
         local card = self.cards:Get()
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", 0, y)
-        y = y - card:Set(list[i], width) - 6
+        y = y - card:Set(list[i], width) - (S.phone and 10 or 6)
       end
     end
     local function visible(list)
@@ -474,7 +498,7 @@ end
 local function buildBannerPicker()
   local f = S.Dialog("TwittorcBannerPicker", 560, 610, L["Banner"])
   bannerPicker = f
-  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  if not S.phone then f:SetFrameStrata("FULLSCREEN_DIALOG") end
   f.scene = ns.Scene.Create(f)
   f.scene:SetPoint("TOPLEFT", 20, -40)
   f.scene:SetSize(520, 130)
@@ -493,6 +517,7 @@ local function buildBannerPicker()
   local fl = S.Text(f, "GameFontNormal")
   fl:SetPoint("TOPRIGHT", -190, -202)
   fl:SetText(L["Filter"])
+  f.flLabel = fl
   f.fl = S.Dropdown(f, 160, labeled(ns.Scene.FILTERS), function() return bstate.fl end, function(v)
     bstate.fl = v
     bannerPreview()
@@ -524,7 +549,7 @@ local function buildBannerPicker()
     r.text:SetPoint("LEFT", 8, 0)
     r.sel = r:CreateTexture(nil, "BACKGROUND")
     r.sel:SetAllPoints()
-    r.sel:SetColorTexture(1, 0.82, 0, 0.14)
+    r.sel:SetColorTexture(unpack(S.C.veil))
     local hl = r:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.82, 0, 0.07)
@@ -568,6 +593,31 @@ local function buildBannerPicker()
   f.use:SetPoint("BOTTOMRIGHT", -20, 18)
   f.cancel = S.Button(f, CANCEL or "Cancel", 100, 24, function() S.Close(f) end)
   f.cancel:SetPoint("RIGHT", f.use, "LEFT", -8, 0)
+  if S.phone then
+    local w = f:GetWidth() - 28
+    f.scene:SetPoint("TOPLEFT", 14, -54)
+    f.scene:SetSize(w, 116)
+    local list = { f.tabs.map, f.tabs.art, f.tabs.tex }
+    for _, t in ipairs(list) do t:ClearAllPoints(); t:SetPoint("TOPLEFT", 14, -196) end
+    S.FitTabs(list, w)
+    fl:ClearAllPoints()
+    fl:SetPoint("TOPLEFT", 18, -238)
+    f.fl:ClearAllPoints()
+    f.fl:SetPoint("TOPRIGHT", -14, -233)
+    rule:Hide()
+    f.search:SetWidth(178)
+    f.search:SetPoint("TOPLEFT", 14, -264)
+    f.here:SetWidth(158); f.here.fitWidth = 146; f.here:SetHeight(28); f.here:SetText(L["Use the zone I'm in"])
+    f.here:SetPoint("TOPRIGHT", -14, -265)
+    box:SetPoint("TOPLEFT", 14, -302)
+    box:SetPoint("BOTTOMRIGHT", -14, 72)
+    f.empty:SetWidth(280)
+    f.cancel:Hide()
+    f.use:ClearAllPoints()
+    f.use:SetSize(w, 34)
+    f.use:SetPoint("BOTTOM", 0, 24)
+    S.Primary(f.use)
+  end
 end
 
 -- m: uiMapID (nil = zone of the last photo), bg: backdrop key, fl: filter key
@@ -633,7 +683,7 @@ local function buildEditor()
   editor.bio = S.TextArea(editor, 640, function(text)
     local left = 160 - ns.Len(text)
     editor.count:SetText(tostring(left))
-    editor.count:SetTextColor(left < 0 and 1 or 0.66, left < 0 and 0.3 or 0.62, left < 0 and 0.3 or 0.52)
+    editor.count:SetTextColor(unpack(left < 0 and S.C.bad or S.C.muted))
   end)
   editor.bio:SetPoint("TOPLEFT", 20, -120)
   editor.bio:SetPoint("TOPRIGHT", -20, -120)
@@ -666,14 +716,15 @@ local function buildEditor()
   editor.scroll:SetPoint("TOPLEFT", 6, -6)
   editor.scroll:SetPoint("BOTTOMRIGHT", -6, 6)
   editor.rows = S.Pool(function()
-    local r = CreateFrame("CheckButton", nil, editor.scroll.child, "UICheckButtonTemplate")
-    r:SetSize(24, 24)
+    local r = S.Check(editor.scroll.child, "")
+    if not S.phone then r:SetSize(24, 24) end
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(20, 20)
-    r.icon:SetPoint("LEFT", r, "RIGHT", 2, 0)
-    r.label = S.Text(r, "GameFontHighlightSmall")
+    r.icon:SetPoint("LEFT", r, "RIGHT", S.phone and 8 or 2, 0)
+    S.SetFont(r.label, "GameFontHighlightSmall")
+    r.label:ClearAllPoints()
     r.label:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
-    r.label:SetWidth(380)
+    r.label:SetWidth(S.phone and 240 or 380)
     r:SetScript("OnClick", function(self)
       if self:GetChecked() then
         if #editor.pins >= 3 then self:SetChecked(false) return end
@@ -706,6 +757,35 @@ local function buildEditor()
   editor.save:SetPoint("BOTTOMRIGHT", -20, 18)
   editor.cancel = S.Button(editor, CANCEL or "Cancel", 100, 24, function() S.Close(editor) end)
   editor.cancel:SetPoint("RIGHT", editor.save, "LEFT", -8, 0)
+  if S.phone then
+    local w = editor:GetWidth() - 28
+    editor.avatar:SetPoint("TOPLEFT", 16, -56)
+    nameLabel:ClearAllPoints()
+    nameLabel:SetPoint("TOPLEFT", 18, -122)
+    editor.name:SetWidth(w)
+    editor.name:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", -4, -6)
+    editor.nameHint:SetPoint("TOPLEFT", editor.name, "BOTTOMLEFT", 4, -4)
+    editor.nameHint:SetWidth(w)
+    bioLabel:SetPoint("TOPLEFT", 18, -196)
+    editor.count:SetPoint("TOPRIGHT", -18, -198)
+    editor.bio:SetPoint("TOPLEFT", 14, -214)
+    editor.bio:SetPoint("TOPRIGHT", -14, -214)
+    banLabel:SetPoint("TOPLEFT", 18, -296)
+    editor.banHere:SetPoint("TOPRIGHT", -14, -292)
+    editor.banText:SetPoint("RIGHT", editor.banHere, "LEFT", -8, 0)
+    editor.private:SetPoint("TOPLEFT", 16, -326)
+    editor.private.label:SetWordWrap(true)
+    editor.private.label:SetWidth(w - 50)
+    editor.private:SetHitRectInsets(0, -(w - 40), 0, 0)
+    pinLabel:SetPoint("TOPLEFT", 18, -364)
+    list:SetPoint("TOPLEFT", 14, -382)
+    list:SetPoint("BOTTOMRIGHT", -14, 72)
+    editor.cancel:Hide()
+    editor.save:ClearAllPoints()
+    editor.save:SetSize(w, 34)
+    editor.save:SetPoint("BOTTOM", 0, 24)
+    S.Primary(editor.save)
+  end
 end
 
 function Profile.Edit()

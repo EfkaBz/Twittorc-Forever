@@ -5,13 +5,6 @@ local L = ns.L
 local S = ns.Skin
 local UI = ns.UI
 
-StaticPopupDialogs["TWITTORC_RELOAD"] = {
-  text = "%s",
-  button1 = ACCEPT or "OK", button2 = CANCEL or "Cancel",
-  OnAccept = function() ReloadUI() end,
-  timeout = 0, whileDead = true, hideOnEscape = true,
-}
-
 -- a few words a player may not want to read (optional filter, English and French basics)
 local BAD = { "fuck", "shit", "bitch", "cunt", "nigger", "fagot", "faggot", "pute", "salope", "connard", "enculé", "encule", "nègre" }
 function ns.ProfanityFilter(text)
@@ -30,8 +23,26 @@ UI.Register({
     local ch = self.scroll.child
     local y = -4
     local checks = {}
+    local phone = S.phone
+    local group -- the phone: each part is a card, labels on the left, controls on the right
+    local function close()
+      if group then group:SetHeight(group.y0 - y); y = y - 12 end
+      group = nil
+    end
     local function head(text)
-      local h = S.Text(ch, "GameFontNormalLarge")
+      close()
+      local h = S.Text(ch, phone and "GameFontNormal" or "GameFontNormalLarge", phone and "muted" or nil)
+      if phone then
+        h:SetPoint("TOPLEFT", 6, y)
+        h:SetText(text)
+        y = y - 20
+        group = S.Box(ch, 0.82)
+        group:SetFrameLevel(ch:GetFrameLevel())
+        group:SetPoint("TOPLEFT", 0, y)
+        group:SetPoint("RIGHT", ch, "RIGHT")
+        group.y0 = y
+        return
+      end
       h:SetPoint("TOPLEFT", 4, y - 6)
       h:SetText(text)
       local rule = S.Rule(ch)
@@ -42,6 +53,17 @@ UI.Register({
     local function check(label, tip, get, set)
       local cb = S.Check(ch, label, function(_, on) set(on and true or false); UI.Refresh() end)
       cb:SetPoint("TOPLEFT", 8, y)
+      if phone then
+        cb.label:SetWordWrap(true)
+        cb.label:SetWidth(270)
+        local h = math.max(40, cb.label:GetStringHeight() + 18)
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPRIGHT", -12, y - (h - 22) / 2)
+        cb.label:ClearAllPoints()
+        cb.label:SetPoint("LEFT", ch, "TOPLEFT", 14, y - h / 2)
+        cb:SetHitRectInsets(-290, 0, -6, -6)
+        y = y - h + 28
+      end
       if tip then S.Tooltip(cb, label, tip) end
       cb.get = get
       checks[#checks + 1] = cb
@@ -51,6 +73,15 @@ UI.Register({
     local function g(key) return function() return ns.global[key] end end
     local function sg(key) return function(v) ns.global[key] = v end end
 
+    -- a label and its drop-down menu
+    local function row(label, drop)
+      if not phone then return end
+      label:SetPoint("TOPLEFT", 14, y - 12)
+      drop:ClearAllPoints()
+      drop:SetPoint("TOPRIGHT", -12, y - 9)
+      y = y - 8
+    end
+
     head(L["General"])
     local langLabel = S.Text(ch, "GameFontHighlight")
     langLabel:SetPoint("TOPLEFT", 12, y - 4)
@@ -59,10 +90,31 @@ UI.Register({
     for _, l in ipairs(ns.LANGS) do langs[#langs + 1] = { l[1], l[3] } end
     self.lang = S.Dropdown(ch, 150, langs, function() return ns.global.lang end, function(v)
       ns.global.lang = v
-      StaticPopup_Show("TWITTORC_RELOAD", L["The language changes after reloading the interface. Reload now?"])
+      S.Confirm(L["The language changes after reloading the interface. Reload now?"], ReloadUI)
     end)
     self.lang:SetPoint("LEFT", langLabel, "RIGHT", 14, 0)
+    row(langLabel, self.lang)
     y = y - 32
+    if phone then
+      self.right = UI.ThemeDropdown(c, 104)
+      -- size of the phone: applied when the mouse lets go (the slider would run away from it)
+      local size
+      size = S.Slider(ch, 324, 70, 140, 5, function(v)
+        size.value = math.floor(v + 0.5)
+        size.label:SetText(L["Phone size"] .. "  " .. size.value .. "%")
+      end)
+      size:SetPoint("TOPLEFT", 14, y - 26)
+      size:SetScript("OnMouseUp", function()
+        local w, old = ns.global.phone, ns.Phone.phone.Fit()
+        ns.global.phoneScale = size.value / 100
+        local new = ns.Phone.phone.Fit()
+        if w then w.x, w.y = (w.x or 0) * old / new, (w.y or 0) * old / new end
+        ns.Phone.phone.Place()
+        UI.Refresh(true)
+      end)
+      self.size = size
+      y = y - 54
+    end
     check(L["Minimap button"], nil, g("minimap"), function(v) ns.global.minimap = v; if ns.Minimap then ns.Minimap.Apply() end end)
     check(L["Sounds"], nil, g("sound"), sg("sound"))
     check(L["New version alert"], L["Compares your version with the other players who have the addon."],
@@ -87,6 +139,15 @@ UI.Register({
       { "ask", L["Ask me (share button)"] }, { "auto", L["Post it right away"] }, { "off", L["Do nothing"] },
     }, function() return ns.global.autoShare end, function(v) ns.global.autoShare = v end)
     self.mode:SetPoint("LEFT", modeLabel, "RIGHT", 14, 0)
+    if phone then -- long choices: the menu has its own line
+      modeLabel:SetPoint("TOPLEFT", 14, y - 12)
+      self.mode:SetWidth(324)
+      self.mode.fitWidth = 290
+      self.mode.Refresh()
+      self.mode:ClearAllPoints()
+      self.mode:SetPoint("TOPLEFT", 14, y - 34)
+      y = y - 36
+    end
     y = y - 32
     check(L["Achievements"], nil, g("shareAch"), sg("shareAch"))
     check(L["Level up"], nil, g("shareLevel"), sg("shareLevel"))
@@ -109,13 +170,20 @@ UI.Register({
       end)
     end)
     self.unblock:SetPoint("TOPRIGHT", ch, "TOPRIGHT", -8, y)
+    if phone then
+      blockedLabel:SetPoint("TOPLEFT", 14, y - 10)
+      self.blockedText:SetPoint("TOPLEFT", 14, y - 30)
+      self.unblock:SetPoint("TOPRIGHT", ch, "TOPRIGHT", -12, y - 34)
+    end
     y = y - 70
 
     head(L["About"])
     self.about = S.Para(ch, "GameFontHighlightSmall")
     self.about:SetPoint("TOPLEFT", 12, y)
     self.about:SetPoint("RIGHT", ch, "RIGHT", -12, 0)
+    if phone then self.about:SetPoint("TOPLEFT", 14, y - 12) end
     y = y - 90
+    close()
     self.checks = checks
     self.height = -y
   end,
@@ -123,6 +191,7 @@ UI.Register({
   Refresh = function(self)
     for _, cb in ipairs(self.checks) do cb:SetChecked(cb.get() and true or false) end
     self.lang.Refresh()
+    if self.size then self.size:SetValue((ns.global.phoneScale or 1) * 100) end
     self.mode.Refresh()
     local names = {}
     for n in pairs(ns.global.blocked) do names[#names + 1] = ns.Short(n) .. " (" .. L["blocked"] .. ")" end

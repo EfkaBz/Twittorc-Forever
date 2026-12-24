@@ -1,4 +1,5 @@
--- Twittorc (Forever): the main window. Portrait window of the game, side tabs of the quest log on
+-- Twittorc (Forever): the main window. Default theme: the phone of UI/PhoneShell.lua. Forever theme:
+-- portrait window of the game, side tabs of the quest log on
 -- its right edge, search and "Shout!" in the row under the title, pages in the dark box, and a right
 -- column (trends, who to follow) on the feed pages.
 local _, ns = ...
@@ -12,6 +13,7 @@ ns.UI = UI
 local pages, order = {}, {}
 local frame, current, history = nil, nil, {}
 local SIDE_W = 236
+local P = ns.Phone
 
 -- pages: { id, icon, label, sidebar, Build(page, container), Show(page, arg), Refresh(page) }
 function UI.Register(page)
@@ -71,7 +73,14 @@ function FeedList.Create(container, emptyText)
       c:ClearAllPoints()
       c:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
       local h = c:Set(list[i], width, self.cardOpts)
-      y = y - h - 6
+      y = y - h - (S.phone and 10 or 6)
+      -- a page just opened: the first cards show up one after the other
+      P.Stop(c, "in")
+      c:SetAlpha(1)
+      if S.phone and not keepScroll and i <= 6 then
+        local wait, dur = i * 0.05, 0.28
+        P.Tween(c, "in", wait + dur, function(k) c:SetAlpha(math.max(0, (k * (wait + dur) - wait) / dur)) end, "linear")
+      end
     end
     self.empty:ClearAllPoints()
     if #list == 0 then
@@ -158,7 +167,7 @@ function UI.Suggestions(n)
   return list
 end
 
-local function buildSidebar(parent)
+function UI.BuildSidebar(parent)
   local side = CreateFrame("Frame", nil, parent)
   side.trends = S.Panel(side)
   side.trends:SetPoint("TOPLEFT", 0, 0)
@@ -177,10 +186,7 @@ local function buildSidebar(parent)
     r.tag = S.Text(r, "GameFontHighlight")
     r.tag:SetPoint("TOPLEFT", 4, -13)
     r.tag:SetPoint("RIGHT", -4, 0)
-    local hl = r:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-    hl:SetBlendMode("ADD")
-    hl:SetAllPoints()
+    S.Hover(r, 12)
     r:SetScript("OnClick", function(self) if self.value then UI.Search(self.value) end end)
     side.trends.rows[i] = r
   end
@@ -210,11 +216,9 @@ local function buildSidebar(parent)
     r.follow = S.Button(r, L["Follow"], 60, 20, function(self)
       ns.Posts.Follow(self:GetParent().value, true)
     end)
+    S.Primary(r.follow)
     r.follow:SetPoint("RIGHT", 0, 0)
-    local hl = r:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-    hl:SetBlendMode("ADD")
-    hl:SetAllPoints()
+    S.Hover(r, 12)
     r:SetScript("OnClick", function(self) UI.OpenProfile(self.value) end)
     side.who.rows[i] = r
   end
@@ -272,7 +276,27 @@ local function savePos(f)
   ns.global.window = { p = p, rp = rp, x = x, y = y, w = f:GetWidth(), h = f:GetHeight() }
 end
 
+-- theme choice: phone, or the game's own windows
+function UI.ThemeDropdown(parent, width)
+  return S.Dropdown(parent, width, { { "default", L["Default"] }, { "forever", "Forever" } },
+    function() return ns.global.theme == "forever" and "forever" or "default" end,
+    function(v)
+      if v == ns.global.theme then return end
+      ns.global.theme = v
+      S.Confirm(L["The theme changes after reloading the interface. Reload now?"], ReloadUI)
+    end, L["Theme"])
+end
+
 local function create()
+  if S.phone then
+    frame = P.Build("TwittorcFrame", pages)
+    frame.search.Instructions:SetText(L["Search players, #tags, words"])
+    frame.search:SetScript("OnEnterPressed", function(self)
+      self:ClearFocus()
+      UI.Open("explore", self:GetText())
+    end)
+    return
+  end
   frame = S.Window("TwittorcFrame", 960, 660, ns.TITLE .. "  |cffd0d0d0v" .. ns.VERSION .. "|r")
   local w = ns.global.window
   if w and w.w then
@@ -306,10 +330,12 @@ local function create()
     ns.PhotoStudio.Open()
   end)
   frame.photo:SetPoint("RIGHT", frame.shout, "LEFT", -8, 0)
+  frame.theme = UI.ThemeDropdown(bar, 104)
+  frame.theme:SetPoint("RIGHT", frame.photo, "LEFT", -10, 0)
 
   -- content
   local inset = frame.inset
-  frame.side = buildSidebar(inset)
+  frame.side = UI.BuildSidebar(inset)
   frame.side:SetPoint("TOPRIGHT", -10, -10)
   frame.side:SetPoint("BOTTOMRIGHT", -10, 10)
   frame.side:SetWidth(SIDE_W)
@@ -335,14 +361,48 @@ local function create()
 end
 
 local function ensure() if not frame then create() end return frame end
+UI.Ensure = ensure
 function UI.Frame() return frame end
 
+-- the phone: the page slides in from its side. how: "push" (deeper), "pop" (back), else by the order of the tabs
+local function openPhone(page, arg, remember, how)
+  local prev = current
+  if not page.container then
+    page.container = CreateFrame("Frame", nil, frame.main)
+    frame.Put(page.container, 0)
+    page:Build(page.container)
+  end
+  current, page.arg = page, arg
+  if not frame:IsShown() then
+    how = nil
+    S.Open(frame)
+  elseif remember then how = "push"
+  elseif not how and prev and prev ~= page then
+    local a, b = 99, 99
+    for i, p in ipairs(order) do if p == prev then a = i end; if p == page then b = i end end
+    how = b < a and "left" or "right"
+  end
+  frame.back:SetShown(#history > 0)
+  frame.head.me:SetShown(#history == 0)
+  frame.Go(prev, page, how, function() page:Show(arg) end)
+end
+
+-- a page of the tab bar or of the side menu: starts a new history
+function UI.OpenTab(id, arg)
+  history = {}
+  UI.Open(id, arg)
+end
+function UI.EnsurePage()
+  if current then UI.Refresh(true) else UI.Open("home") end
+end
+
 -- opens a page (arg: what to show in it); remember: keep the current page in the back history
-function UI.Open(id, arg, remember)
+function UI.Open(id, arg, remember, how)
   ensure()
   local page = pages[id]
   if not page then return end
   if remember and current then history[#history + 1] = { id = current.id, arg = current.arg } end
+  if S.phone then return openPhone(page, arg, remember, how) end
   if current and current ~= page and current.container then current.container:Hide() end
   if not page.container then
     page.container = CreateFrame("Frame", nil, frame.main)
@@ -362,9 +422,10 @@ function UI.Open(id, arg, remember)
   if page.sidebar then frame.side:Refresh() end
 end
 
+function UI.CanGoBack() return #history > 0 end
 function UI.Back()
   local h = table.remove(history)
-  if h then UI.Open(h.id, h.arg) else UI.Open("home") end
+  if h then UI.Open(h.id, h.arg, nil, "pop") else UI.Open("home") end
 end
 
 function UI.Toggle()
@@ -397,7 +458,7 @@ function UI.Refresh(now)
     return
   end
   if current.Refresh then current:Refresh() else current:Show(current.arg) end
-  if current.sidebar then frame.side:Refresh() end
+  if current.sidebar and frame.side then frame.side:Refresh() end
 end
 
 function UI.SetBadge(id, n)
@@ -411,6 +472,7 @@ ns.On("FOLLOW_CHANGED", function() UI.Refresh() end)
 -- Post detail page (thread) ------------------------------------------------------------------------
 UI.Register({
   id = "post", tab = "home", sidebar = true,
+  label = function() return L["Shouts"] end,
   Build = function(self, c)
     self.list = FeedList.Create(c, L["This post is not here (deleted, or not received yet)."])
     self.header = CreateFrame("Frame", nil, self.list.scroll.child)
@@ -420,6 +482,7 @@ UI.Register({
     self.replyBtn = S.Button(self.header, L["Reply"], 110, 24, function()
       if self.postId then ns.Composer.Open({ re = self.postId }) end
     end)
+    S.Primary(self.replyBtn)
     self.rule = S.Rule(self.header)
     self.title = S.Text(self.header, "GameFontNormal")
     self.list.cardOpts = { compact = true, detail = true }

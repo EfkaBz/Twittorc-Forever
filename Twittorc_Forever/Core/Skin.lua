@@ -17,8 +17,11 @@ S.C = {
   gold = { 1, 0.82, 0 }, text = { 1, 1, 1 }, muted = { 0.66, 0.62, 0.52 }, dim = { 0.5, 0.47, 0.4 },
   trim = { 0.6, 0.5, 0.2 }, good = { 0.3, 0.9, 0.4 }, bad = { 1, 0.35, 0.35 }, well = { 0.04, 0.03, 0.02 },
   like = { 1, 0.45, 0.2 }, echo = { 0.35, 0.85, 0.45 }, link = { 0.45, 0.75, 1 },
+  under = { 0.05, 0.04, 0.03 }, ring = { 0.85, 0.68, 0.25 }, ringNew = { 1, 0.78, 0.1 }, ringSeen = { 0.45, 0.42, 0.36 },
+  veil = { 1, 0.82, 0, 0.14 }, fill = { 0.8, 0.6, 0.1, 0.35 },
 }
 local C = S.C
+-- (the default theme, Core/Phone.lua, takes the place of these colors and of the functions below)
 function S.Hex(c) return string.format("ff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
 
 -- Backdrops -----------------------------------------------------------------------------------------
@@ -92,6 +95,30 @@ function S.Para(parent, font, color)
   if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(true) end
   fs:SetJustifyV("TOP")
   return fs
+end
+
+-- another font on a text
+function S.SetFont(fs, font) fs:SetFontObject(_G[font]) end
+
+-- light of a row under the mouse
+function S.Hover(f, _, inset)
+  inset = inset or 0
+  local hl = f:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+  hl:SetBlendMode("ADD")
+  hl:SetPoint("TOPLEFT", inset, -inset); hl:SetPoint("BOTTOMRIGHT", -inset, inset)
+  return hl
+end
+
+-- the main button of a page, tabs sharing a width: only drawn differently by the default theme
+function S.Primary(b) return b end
+function S.FitTabs() end
+
+function S.CloseX(parent, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelCloseButton")
+  b:SetSize(24, 24)
+  b:SetScript("OnClick", onClick)
+  return b
 end
 
 -- Fades ---------------------------------------------------------------------------------------------
@@ -602,11 +629,16 @@ end
 function S.Dropdown(parent, width, options, getValue, onSelect, tooltip)
   local b = S.Button(parent, "", width, 22)
   b.fitWidth = width - 22
-  local arrow = b:CreateTexture(nil, "OVERLAY")
-  arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
-  arrow:SetSize(12, 12)
-  arrow:SetPoint("RIGHT", -6, 0)
-  arrow:SetRotation(-math.pi / 2)
+  if S.phone then
+    ns.Phone.Glyph(b, "down", 12, C.muted, "OVERLAY"):SetPoint("RIGHT", -9, 0)
+    b.label:SetPoint("CENTER", -6, 0)
+  else
+    local arrow = b:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    arrow:SetSize(12, 12)
+    arrow:SetPoint("RIGHT", -6, 0)
+    arrow:SetRotation(-math.pi / 2)
+  end
 
   local menu, catcher
   local rows = {}
@@ -653,10 +685,12 @@ function S.Dropdown(parent, width, options, getValue, onSelect, tooltip)
         r.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
         r.check:SetSize(16, 16)
         r.check:SetPoint("LEFT", 2, 0)
-        local hl = r:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        hl:SetBlendMode("ADD")
-        hl:SetAllPoints()
+        if S.phone then
+          ns.Phone.SetGlyph(r.check, "check")
+          r.check:SetVertexColor(unpack(C.gold))
+          r.check:SetSize(13, 13)
+        end
+        S.Hover(r, 8)
         rows[i] = r
       end
       r:ClearAllPoints()
@@ -679,6 +713,7 @@ function S.Dropdown(parent, width, options, getValue, onSelect, tooltip)
     menu:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, -2)
     catcher:Show()
     menu:Show()
+    if S.MenuShown then S.MenuShown(menu) end
   end
   b:SetScript("OnClick", function()
     if menu and menu:IsShown() then close() else open() end
@@ -760,7 +795,7 @@ function S.Avatar(parent, size)
   a.under = a:CreateTexture(nil, "BACKGROUND")
   a.under:SetAllPoints()
   a.under:SetTexture(DISC)
-  a.under:SetVertexColor(0.05, 0.04, 0.03, 1)
+  a.under:SetVertexColor(unpack(C.under))
   -- the picture, inside the ring. The round cut is a mask of its own, placed on the circle: the picture
   -- may then be larger than the circle, which hides the square frame drawn around every game icon
   -- (a masked texture can't be cropped with tex coords).
@@ -806,7 +841,7 @@ function S.Avatar(parent, size)
   a.ring = a:CreateTexture(nil, "OVERLAY")
   a.ring:SetAllPoints()
   a.ring:SetTexture(RING)
-  a.ring:SetVertexColor(0.85, 0.68, 0.25, 1)
+  a.ring:SetVertexColor(unpack(C.ring))
   local hl = a:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints(a.circ)
   hl:SetTexture(DISC)
@@ -861,9 +896,7 @@ function S.Avatar(parent, size)
   end
   -- story ring: bright gold (unseen story), dim (seen), trim (none)
   function a:SetRing(state)
-    if state == "new" then self.ring:SetVertexColor(1, 0.78, 0.1, 1)
-    elseif state == "seen" then self.ring:SetVertexColor(0.45, 0.42, 0.36, 1)
-    else self.ring:SetVertexColor(0.85, 0.68, 0.25, 1) end
+    self.ring:SetVertexColor(unpack(state == "new" and C.ringNew or state == "seen" and C.ringSeen or C.ring))
   end
   return a
 end

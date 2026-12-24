@@ -15,6 +15,7 @@ ns.VERSION = getMeta and getMeta(ADDON, "Version") or "0.1.0"
 ns.ADDON_ICON = "Interface\\AddOns\\" .. ADDON .. "\\adds\\icon"
 ns.EMBLEM = "Interface\\AddOns\\" .. ADDON .. "\\adds\\emblem" -- the gold orc alone (photo watermark, toasts)
 ns.PREFIX = "|cffffd100Twittorc|r: "
+ns.MUTED, ns.HANDLE = "|cff888888", "|cff9a8f7a" -- quiet texts, @handles (colors of the theme)
 ns.DISCORD = "https://discord.com/invite/2WXxyC84NJ"
 ns.CURSEFORGE = "Twittorc Forever (CurseForge)"
 
@@ -37,6 +38,8 @@ local G_DEFAULTS = {
   shareAch = true, shareLevel = true, shareLoot = true,
   wordFilter = false,
   feedTab = "foryou",
+  theme = "default",      -- "default" (phone) or "forever" (windows of the game)
+  phoneScale = 1,
 }
 local G_TABLES = { "records", "seen", "bookmarks", "blocked", "muted", "notifs", "peers", "hidden", "mapOverlays" }
 
@@ -205,7 +208,7 @@ function ns.ColoredName(full, class, nameOnly)
   local name = "|c" .. ns.ClassHex(class) .. ns.DisplayName(full) .. "|r"
   if ns.IsCreator(full) then name = name .. " " .. ns.CROWN end
   if nameOnly then return name end
-  return name .. " |cff9a8f7a" .. ns.Handle(full) .. "|r"
+  return name .. " " .. ns.HANDLE .. ns.Handle(full) .. "|r"
 end
 
 -- "2 min", "3 h", "5 d" (Twitter style), then the date
@@ -289,6 +292,7 @@ ns.RegisterEvents({
     if name ~= ADDON then return end
     ns.G(); ns.C()
     ns.ApplyLanguage(ns.global.lang)
+    ns.Skin.ApplyTheme(ns.global.theme)
   end,
   PLAYER_LOGIN = function()
     ns.G(); ns.C()

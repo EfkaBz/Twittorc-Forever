@@ -45,8 +45,11 @@ local function add(kind, by, post)
   table.insert(ns.global.notifs, 1, { key = key, kind = kind, by = by, post = post, t = ns.now() })
   while #ns.global.notifs > MAX do table.remove(ns.global.notifs) end
   updateBadge()
+  if ready then
+    ns.Fire("NOTIFY", kind, by, string.format(L[TEXT[kind]], ns.ColoredName(by, (ns.Identity.Look(by)), true)))
+  end
   if ready and ns.global.chatNotify and (kind == "reply" or kind == "mention" or kind == "follow" or kind == "quote") then
-    ns.Print(string.format(L[TEXT[kind]], ns.ColoredName(by, (ns.Identity.Look(by)))) .. "  |cff888888(/torc)|r")
+    ns.Print(string.format(L[TEXT[kind]], ns.ColoredName(by, (ns.Identity.Look(by)))) .. "  " .. ns.MUTED .. "(/torc)|r")
     ns.Sound(SOUNDKIT and SOUNDKIT.TELL_MESSAGE)
   end
 end
@@ -84,12 +87,20 @@ local function row(parent)
   r.icon:SetSize(22, 22)
   r.icon:SetPoint("LEFT", 10, 0)
   r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  -- the phone: a glyph in place of the game's icon
+  function r:SetKind(icon)
+    self.icon:SetTexture(icon)
+    if S.phone then
+      ns.Phone.SetGlyph(self.icon, ns.Phone.GlyphOf(icon) or "bell")
+      self.icon:SetVertexColor(unpack(S.C.gold))
+    end
+  end
   r.avatar = S.Avatar(r, 30)
   r.avatar:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
   r.avatar:EnableMouse(false)
   r.text = S.Text(r, "GameFontHighlight")
   r.text:SetPoint("TOPLEFT", r.avatar, "TOPRIGHT", 10, -1)
-  r.text:SetPoint("RIGHT", -70, 0)
+  r.text:SetPoint("RIGHT", S.phone and -54 or -70, 0)
   r.sub = S.Text(r, "GameFontHighlightSmall", "muted")
   r.sub:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -4)
   r.sub:SetPoint("RIGHT", -70, 0)
@@ -98,11 +109,9 @@ local function row(parent)
   r.new = r:CreateTexture(nil, "OVERLAY")
   r.new:SetSize(3, 40)
   r.new:SetPoint("LEFT", 3, 0)
-  r.new:SetColorTexture(1, 0.82, 0, 1)
-  local hl = r:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-  hl:SetBlendMode("ADD")
-  hl:SetPoint("TOPLEFT", 3, -3); hl:SetPoint("BOTTOMRIGHT", -3, 3)
+  r.new:SetColorTexture(unpack(S.C.gold))
+  if S.phone then r.new:SetSize(3, 24) end
+  S.Hover(r, 12, 3)
   r:SetScript("OnClick", function(self)
     if self.e.post then UI.OpenPost(self.e.post) else UI.OpenProfile(self.e.by) end
   end)
@@ -123,8 +132,9 @@ UI.Register({
       self:Refresh(true)
     end)
     self.clear:SetPoint("TOPRIGHT", 0, 0)
+    if S.phone then self.title:Hide(); self.right = self.clear end
     local body = CreateFrame("Frame", nil, c)
-    body:SetPoint("TOPLEFT", 0, -30)
+    body:SetPoint("TOPLEFT", 0, S.phone and -2 or -30)
     body:SetPoint("BOTTOMRIGHT")
     self.scroll = S.Scroll(body)
     self.scroll:SetAllPoints()
@@ -149,9 +159,9 @@ UI.Register({
       r:ClearAllPoints()
       r:SetPoint("TOPLEFT", 0, y)
       r:SetWidth(width)
-      r.icon:SetTexture(ICON[e.kind])
+      r:SetKind(ICON[e.kind])
       r.avatar:SetName(e.by)
-      r.text:SetText(string.format(L[TEXT[e.kind] or "%s"], ns.ColoredName(e.by, (ns.Identity.Look(e.by)))))
+      r.text:SetText(string.format(L[TEXT[e.kind] or "%s"], ns.ColoredName(e.by, (ns.Identity.Look(e.by)), S.phone)))
       local p = e.post and Store.Post(e.post)
       r.sub:SetText(p and ns.CleanText(p.x or (p.ph and L["a photo"]) or "", 120) or "")
       r.time:SetText(ns.Ago(e.t))
