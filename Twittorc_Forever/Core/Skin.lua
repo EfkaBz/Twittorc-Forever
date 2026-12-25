@@ -464,6 +464,89 @@ function S.Slider(parent, width, min, max, step, onChange)
   return s
 end
 
+-- Scrolling with the button held ----------------------------------------------------------------------
+-- a press anywhere in an area (even on a card or a button), then a movement up or down: the content
+-- follows the mouse, and letting go is not a click. area.DragBy(d) moves it, area.DragEnd(speed) lets go.
+local DRAG_START = 6
+local dragger = CreateFrame("Frame")
+dragger:Hide()
+local drag = {} -- area, focus, swipe, x, y (cursor at the last frame), on, speed
+
+local function cursor(area)
+  local x, y = GetCursorPosition()
+  local s = area:GetEffectiveScale()
+  return x / s, y / s
+end
+
+-- the pressed button gets its click back
+local function dragRelease()
+  local b, click, checked = drag.button, drag.click, drag.checked
+  drag.button, drag.click, drag.checked, drag.ended = nil, nil, nil, nil
+  if not b then return end
+  if click and not b:GetScript("OnClick") then b:SetScript("OnClick", click) end -- (or the one set by a refresh meanwhile)
+  if checked ~= nil and b:GetChecked() ~= checked then b:SetChecked(checked) end
+end
+
+local function dragStop()
+  dragger:Hide()
+  local area, on = drag.area, drag.on
+  drag.area, drag.focus, drag.on = nil, nil, nil
+  if not on then return end
+  if area.DragEnd then area.DragEnd(GetTime() - drag.moved < 0.08 and drag.speed or 0) end
+  drag.ended = true
+  C_Timer.After(0, function() if drag.ended then dragRelease() end end) -- (once the click of this release is past)
+end
+
+-- true while an area is dragged, until the click of the release is past
+function S.Dragged() return drag.on or drag.ended or false end
+
+dragger:SetScript("OnUpdate", function(_, e)
+  local area = drag.area
+  if not IsMouseButtonDown("LeftButton") or not area:IsVisible() then dragStop() return end
+  local x, y = cursor(area)
+  if not drag.on then
+    local dx, dy = math.abs(x - drag.x), math.abs(y - drag.y)
+    if drag.swipe and dx >= DRAG_START and dx > dy then dragStop() return end -- (a row that slides sideways)
+    if dy < DRAG_START then return end
+    drag.on, drag.speed, drag.moved, drag.y = true, 0, GetTime(), y
+    local b = drag.focus
+    if b.IsObjectType and b:IsObjectType("Button") then
+      drag.button, drag.click = b, b:GetScript("OnClick")
+      if b:IsObjectType("CheckButton") then drag.checked = b:GetChecked() end
+      b:SetScript("OnClick", nil)
+    end
+    return
+  end
+  local d = y - drag.y
+  drag.y = y
+  if d ~= 0 then drag.moved = GetTime(); area.DragBy(d) end
+  drag.speed = drag.speed * 0.6 + d / math.max(e, 0.001) * 0.4
+end)
+
+dragger:RegisterEvent("GLOBAL_MOUSE_DOWN")
+dragger:SetScript("OnEvent", function(_, _, button)
+  if button ~= "LeftButton" then return end
+  if drag.area then dragStop() end
+  if drag.ended then dragRelease() end
+  local focus
+  if GetMouseFoci then focus = GetMouseFoci()[1] elseif GetMouseFocus then focus = GetMouseFocus() end
+  local f, swipe = focus, false
+  while f and f ~= UIParent and not (f.IsForbidden and f:IsForbidden()) do
+    if f.DragBy then
+      if f.CanDrag() then
+        drag.area, drag.focus, drag.swipe = f, focus, swipe
+        drag.x, drag.y = cursor(f)
+        dragger:Show()
+      end
+      return
+    end
+    local kind = f:GetObjectType()
+    if kind == "EditBox" or kind == "Slider" then return end -- (they need the drag themselves)
+    swipe = swipe or f.swipe
+    f = f:GetParent()
+  end
+end)
+
 -- Scroll area ---------------------------------------------------------------------------------------
 -- content goes into area.child; area:SetContentHeight(h) after filling
 function S.Scroll(parent)
@@ -512,6 +595,12 @@ function S.Scroll(parent)
     self:UpdateBar()
   end
   function sf:ScrollToTop() bar:SetValue(0); self:SetVerticalScroll(0) end
+  sf:EnableMouse(true) -- (held between two cards too)
+  function sf.CanDrag() return select(2, bar:GetMinMaxValues()) > 0 end
+  function sf.DragBy(d)
+    local _, max = bar:GetMinMaxValues()
+    bar:SetValue(math.max(0, math.min(max, bar:GetValue() + d)))
+  end
   function sf:Width() return math.max(1, self:GetWidth() - 10) end
   return sf
 end

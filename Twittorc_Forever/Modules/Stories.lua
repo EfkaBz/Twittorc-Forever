@@ -86,13 +86,17 @@ function Stories.CreateBar(parent)
     bar:SetClipsChildren(true)
     bar:EnableMouse(true)
     bar.off = 0
+    bar.swipe = true -- (sideways: the row; up or down: the page)
     function bar:Slide(off)
       self.off = math.max(0, math.min(math.max(0, (self.total or 0) - self:GetWidth()), off))
       for i = 1, self.items.used do self.items.frames[i]:SetPoint("LEFT", self.items.frames[i].x - self.off, 0) end
     end
     function bar:Drag()
       local x0, off = GetCursorPosition(), self.off
-      self:SetScript("OnUpdate", function() self:Slide(off + (x0 - GetCursorPosition()) / self:GetEffectiveScale()) end)
+      self:SetScript("OnUpdate", function()
+        if S.Dragged() then return self:Drop() end
+        self:Slide(off + (x0 - GetCursorPosition()) / self:GetEffectiveScale())
+      end)
     end
     function bar:Drop() self:SetScript("OnUpdate", nil) end
     bar:RegisterForDrag("LeftButton")

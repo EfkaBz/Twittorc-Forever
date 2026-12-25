@@ -561,6 +561,16 @@ function T.Scroll(parent)
   end
   function sf:ScrollToTop() target = 0; apply(0) end
   function sf:ScrollTo(v) move(v) end
+  -- held with the mouse: follows it, then runs on a little when let go
+  sf:EnableMouse(true) -- (held between two cards too)
+  function sf.CanDrag() return max > 0 end
+  function sf.DragBy(d)
+    move(pos + d)
+    apply(target)
+  end
+  function sf.DragEnd(speed)
+    if math.abs(speed) > 60 then move(pos + math.max(-900, math.min(900, speed * 0.22))) end
+  end
   function sf:Width() return math.max(1, self:GetWidth()) end
   return sf
 end

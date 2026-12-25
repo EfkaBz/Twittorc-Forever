@@ -111,6 +111,7 @@ UI.Register({
     -- links of the page: #tags and @names of the bio, the follower / following counters
     ch:SetHyperlinksEnabled(true)
     ch:SetScript("OnHyperlinkClick", function(_, link)
+      if S.Dragged() then return end
       local list = link:match("^torclist:(%a+)$")
       if list then UI.Open("friends", { tab = list, who = self.name or ns.Me() }, true)
       else ns.Posts.OnLink(link) end
@@ -122,7 +123,7 @@ UI.Register({
     -- my own banner: a click opens the banner chooser
     self.banner:EnableMouse(true)
     self.banner:SetScript("OnMouseUp", function()
-      if self.name ~= ns.Me() then return end
+      if self.name ~= ns.Me() or S.Dragged() then return end
       Profile.EditBanner(ns.db.banner ~= 0 and ns.db.banner or nil, ns.db.bannerBg, ns.db.bannerFilter, function(m, bg, fl)
         ns.db.banner = m or 0
         ns.db.bannerBg = bg ~= "map" and bg or nil

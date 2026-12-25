@@ -492,9 +492,9 @@ function P.Build(name, pages)
   home:SetScript("OnClick", function() S.Close(f) end)
   S.Tooltip(home, CLOSE or "Close")
 
-  -- moved by its status bar and its frame
-  local handles = { f.status, f }
-  S.Draggable(f, handles, function()
+  -- moved by its top only: the edge, the status bar and the header (elsewhere, a held button scrolls the page)
+  f.status:SetHitRectInsets(-B, -B, -B, 0)
+  S.Draggable(f, { f.status, head }, function()
     local p, _, rp, x, y = f:GetPoint(1)
     ns.global.phone = { p = p, rp = rp, x = x, y = y }
   end)
