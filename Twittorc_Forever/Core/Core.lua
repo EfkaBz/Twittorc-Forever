@@ -16,7 +16,7 @@ ns.ADDON_ICON = "Interface\\AddOns\\" .. ADDON .. "\\adds\\icon"
 ns.EMBLEM = "Interface\\AddOns\\" .. ADDON .. "\\adds\\emblem" -- the gold orc alone (photo watermark, toasts)
 ns.PREFIX = "|cffffd100Twittorc|r: "
 ns.MUTED, ns.HANDLE = "|cff888888", "|cff9a8f7a" -- quiet texts, @handles (colors of the theme)
-ns.DISCORD = "https://discord.com/invite/2WXxyC84NJ"
+ns.DISCORD = "https://discord.gg/SdFjskmcKp"
 ns.CURSEFORGE = "Twittorc Forever (CurseForge)"
 
 ns.now = GetServerTime or time
